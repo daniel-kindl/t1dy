@@ -2,15 +2,15 @@
 
 - Related area/domain: Personal glucose history and diabetes companion
 - Complexity: Very High (time-sensitive health data across intermittently connected devices)
-- Specification version: 0.4
-- Status: BLOCKED
+- Specification version: 0.5
+- Status: REVIEWED - AWAITING OWNER APPROVAL
 - Author: Codex for Daniel Kindl, revised by Claude
 - Revision date: 2026-12-16
 - Approval reference: none
-- Independent review: v0.4 approved by Codex (gpt-6.3-astra), Gemini 4 Neon and Claude after three rounds, with Q9 and Q10 left to the owner. Not owner approval.
+- Independent review: v0.5 READY FOR OWNER APPROVAL from Codex (gpt-6.3-astra), Gemini 4 Neon and Claude after two rounds.
 - Approved snapshot: none
 - Supersedes: none
-- Revision reason: Record the owner's answers to Q1–Q8.
+- Revision reason: Record the owner's answers to Q9 and Q10.
 
 ## 1. Problem statement
 
@@ -38,14 +38,14 @@ In scope: Personal Android and Wear OS apps, optional self-hosted companion and 
 
 Out of scope: Insulin delivery, pump control, dosing, treatment guidance, prediction, replacement of primary Dexcom safety alerts, direct watch acquisition, independent server ingestion, runtime plugin downloads, public support commitments and an implementation in this revision.
 
-Owner decisions: D-001 through D-073 come from the owner's design conversation of 16 December 2026. No separate decision log exists in this repository. Each R-NNN states the binding content of D-NNN. The audit qualifies D-005: everyday display priority never implies replacing G7 safety monitoring. Owner confirmation of this qualification is open (Q9). D-003 controls deletion, D-012 controls resolution. D-021 permits scoped event writes while D-025 restricts the web client. D-067 limits D-034 to historical observations. D-068 separates long-term scope from release scope.
+Owner decisions: D-001 through D-073 come from the owner's design conversation of 16 December 2026. No separate decision log exists in this repository. Each R-NNN states the binding content of D-NNN. The audit qualifies D-005: everyday display priority never implies replacing G7 safety monitoring. The owner confirmed this qualification (Q9). D-003 controls deletion, D-012 controls resolution. D-021 permits scoped event writes while D-025 restricts the web client. D-067 limits D-034 to historical observations. D-068 separates long-term scope from release scope.
 
 Assumptions: A-001 assumes one owner and one authoritative phone at a time; Q6 defines fencing of a replaced phone. A-002 and A-003 are closed by Q4 and Q6. A-004 treats audit safeguards and detailed edge-case policies in planned supporting documents as proposals for review, not locked owner decisions; it closes with owner approval of this revision. A-005 assumes Health Connect has no insulin record type; verify before implementing R-027.
 
-Resolved questions. The owner answered Q1–Q8 on 16 December 2026. Rows that follow one say so. Each answer becomes an ADR (R-072) when implementation starts. Values marked provisional are revisited when the named evidence arrives, and the change is recorded as an ADR.
+Resolved questions. The owner answered Q1–Q10 on 16 December 2026. Rows that follow one say so. Each answer becomes an ADR (R-072) when implementation starts. Values marked provisional are revisited when the named evidence arrives; the change is recorded as an ADR and updated in this file (C-003).
 
 - Q1 Freshness (provisional until the Share prototype of R-069 reports): expected cadence 5 minutes. Every surface always shows the age of the latest observation. An observation is shown as stale after 10 minutes. The stale alert fires after 20 minutes without a new observation. An unacknowledged alert repeats every 5 minutes for urgent low, 15 minutes for low, 15 minutes for stale and 60 minutes for high.
-- Q2 Analysis: international consensus rules. Ranges in mg/dL: below 54, 54–69, 70–180, 181–250 and above 250 (shown as below 3.0, 3.0–3.8, 3.9–10.0, 10.1–13.9 and above 13.9 mmol/L). GMI = 3.31 + 0.02392 × mean glucose in mg/dL. Variability as CV, with 36 % as the stability line. AGP follows the consensus format. GMI and AGP are shown only for periods with at least 14 days and at least 70 % sensor coverage; otherwise they show as unavailable with the coverage. Gaps are never interpolated: metrics count only observed samples and always show coverage and denominator. A day runs from local midnight in the time zone where the sample was taken; daylight-saving days have 23 or 25 hours. Observations are stored in mg/dL as received. mmol/L = mg/dL ÷ 18.016, rounded to one decimal, for display only. Threshold comparisons use mg/dL. The default overnight window is 00:00–06:00 local time, owner-adjustable. A recurring pattern or insight is shown only with at least 14 days, at least 70 % coverage and at least 3 matching occurrences; otherwise it is withheld with the reason.
+- Q2 Analysis: international consensus rules. Ranges in mg/dL: below 54, 54–69, 70–180, 181–250 and above 250 (labeled below 3.0, 3.0–3.8, 3.9–10.0, 10.1–13.9 and above 13.9 mmol/L). Band membership and threshold crossings are always decided in mg/dL. A reading whose rounded mmol/L value matches a neighboring band label stays in its mg/dL band: 181 mg/dL displays as 10.0 but counts and is colored as 181–250, and 251 mg/dL displays as 13.9 but counts and alerts as above 250. GMI = 3.31 + 0.02392 × mean glucose in mg/dL. Variability as CV, with 36 % as the stability line. AGP follows the consensus format. GMI and AGP are shown only for periods with at least 14 days and at least 70 % sensor coverage; otherwise they show as unavailable with the coverage. Gaps are never interpolated: metrics count only observed samples and always show coverage and denominator. A day runs from local midnight in the time zone where the sample was taken; daylight-saving days have 23 or 25 hours. Observations are stored in mg/dL as received. mmol/L = mg/dL ÷ 18.016, rounded to one decimal, for display only. Threshold comparisons use mg/dL. The default overnight window is 00:00–06:00 local time, owner-adjustable. A recurring pattern or insight is shown only with at least 14 days, at least 70 % coverage and at least 3 matching occurrences; otherwise it is withheld with the reason.
 - Q3 Platform (budgets provisional until the first benchmark): on the Galaxy A14 5G, cold start to a visible current reading ≤ 2 s, background battery use ≤ 3 % per day, memory ≤ 150 MB, 90-day chart load ≤ 500 ms. Phone, watch and companion work together when they share a major version and their minor versions differ by at most one, in either direction; any other peer receives the incompatibility response. Supported OS versions run from the R-055 minimums to the current stable releases. The watch app ships as a signed GitHub Release APK, installed and updated over wireless ADB; the in-app update flow of R-049 applies to the phone.
 - Q4 Server trust: the companion can read synchronized data, because the dashboard needs it. Its database is encrypted at rest with a key held on the server, which protects copied files only. Every network access mode of R-022 (LAN, remote, relay) requires Tailscale or TLS. Backups are encrypted on the phone and stay unreadable to the server. The phone shows a recovery key once; the owner stores it. No key escrow: a lost recovery key makes backups unrecoverable. Scheduled companion database snapshots are encrypted with the companion's database key. The companion shows that key once for the owner to store, separate from the phone recovery key. A fresh instance restores a snapshot only with it.
 - Q5 Alerts: default thresholds urgent low below 54 mg/dL (3.0 mmol/L), low below 70 mg/dL (3.9), high above 250 mg/dL (13.9), all owner-adjustable. An episode starts when its condition is met and resolves after the condition stays clear for 15 minutes. Acknowledgment stops repeats of that episode on every device. Snooze applies on every device until it expires. The phone assigns episode IDs and orders actions by the time it receives them; between conflicting actions the latest received wins. An action taken offline on the watch applies only to the episode it was taken on. No action silences a later episode. Trend alerts use the source trend arrow, never a computed rate. Critical alerts are urgent low and stale (signal loss). If a critical alert stays unacknowledged, its second repeat is delivered as an alarm that bypasses Do Not Disturb: 10 minutes after the first urgent low alert, 30 minutes after the first stale alert.
@@ -53,12 +53,14 @@ Resolved questions. The owner answered Q1–Q8 on 16 December 2026. Rows that fo
 - Q7 Remote writes: the companion accepts R-021 event creation and queues it. The phone pulls and applies queued events and stays authoritative. Until then the API reports the event as pending on phone.
 - Q8 Health Connect: import exercise, sleep, steps and heart rate. Sleep comes from Health Connect, written by Samsung Health from the watch. Export only carbs and exercise events logged in T1Dy. Glucose is not exported. Insulin stays local (A-005).
 
-Open questions:
+- Q9 D-005: the owner confirms the audit's qualification. T1Dy is the everyday glance display; the G7 app and its alerts stay on as the primary safety system.
+- Q10 Name: "tidy" means a tidy record. The README states: "T1Dy keeps your type 1 diabetes history tidy: every reading in order, every gap visible, nothing made up."
 
-- Q9 Does the owner confirm the audit's qualification of D-005?
-- Q10 What is the intended meaning of "tidy" that AC-058 requires the README to explain?
+Open questions: none
 
-Blockers: No independent sign-off on this revision or owner approval. Q9 and Q10 preclude final readiness. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
+Blockers: none
+
+Readiness notes: Provisional values (Q1, Q3) and assumption A-005 are tracked above and do not block readiness. Remaining step: owner approval of this revision. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
 
 ## 5. Requirements and constraints
 
@@ -183,7 +185,7 @@ TESTING.md (planned) may add detail. It cannot weaken a criterion here.
 
 - R-050: Isolate stable, beta and nightly identities, storage and connections. AC-050: Install channels side by side. Simulator writes, test alerts and update checks in nightly leave stable records, pairing and credentials untouched. Trace: R-050 -> AC-050 -> device.
 
-- R-051: Default to English and mmol/L. Support Czech, mg/dL, locale formats, first weekday and extensible translation. AC-051: Switch languages, units and week start twice. Decimal display and dates follow preferences while underlying observations and threshold comparisons stay constant. Conversion precision follows Q2. Trace: R-051 -> AC-051 -> ui.
+- R-051: Default to English and mmol/L. Support Czech, mg/dL, locale formats, first weekday and extensible translation. AC-051: Switch languages, units and week start twice. Decimal display and dates follow preferences while underlying observations and threshold comparisons stay constant. In mmol/L, 181 mg/dL shows as 10.0 in the 181–250 band and 251 mg/dL shows as 13.9 in the above-250 band with a high alert. Conversion precision follows Q2. Trace: R-051 -> AC-051 -> ui.
 
 - R-052: Provide scalable type, TalkBack, contrast, color-independent status, colorblind palettes, reduced motion and chart summaries across surfaces. AC-052: At the largest system font size and web zoom of 200 %, read status and chart summary using assistive technology or web keyboard. Remove color and motion without losing meaning or controls. Text and status symbols meet WCAG 2.2 AA contrast in every theme, and each colorblind palette keeps statuses distinguishable. Trace: R-052 -> AC-052 -> ui.
 
@@ -197,7 +199,7 @@ TESTING.md (planned) may add detail. It cannot weaken a criterion here.
 
 - R-057: License project-owned code under Apache-2.0. AC-057: Inspect source and release packages for license, applicable notices and third-party attribution. Trace: R-057 -> AC-057 -> review.
 
-- R-058: Use a distinctive name with a subtle link to diabetes. AC-058: Verify the README explains the embedded T1D reference and the intended meaning of tidy. Trace: R-058 -> AC-058 -> review.
+- R-058: Use a distinctive name with a subtle link to diabetes. AC-058: Verify the README explains the embedded T1D reference and the meaning of tidy from Q10. Trace: R-058 -> AC-058 -> review.
 
 - R-059: Use T1Dy, pronounced Tidy, with repository slug t1dy. AC-059: Compare launcher, watch, dashboard, reports and documentation for exact capitalization and pronunciation guidance. Trace: R-059 -> AC-059 -> review.
 
@@ -251,7 +253,7 @@ After separate authorization, validate uncertain platform behavior and explore v
 
 Each slice must identify its applicable AC IDs, demonstrate outcomes through the evidence method named in section 5, preserve prior results and document residual risk. Reopen persisted state after failure and compare exports independently. An omitted or unrun test never counts as a pass. Claim complete product scope only when AC-001 through AC-073 have evidence for the same compatible release set.
 
-Specification readiness requires answers to Q9 and Q10, resolved findings, independent review of the exact revision and explicit owner approval of that revision. Approval alone does not authorize implementation.
+Specification readiness requires resolved findings, independent review of the exact revision and explicit owner approval of that revision. Approval alone does not authorize implementation.
 
 ## Terminology changes
 
@@ -282,3 +284,4 @@ Design inputs from the 16 December 2026 conversation and platform audit. Links a
 | 0.2 | DRAFT | Codex 2026-12-16 | D-006, 014, 028, 069 sequencing and feasibility clarification | not kept | changes requested (Codex, Gemini, Claude) | none |
 | 0.3 | BLOCKED on Q1–Q8 | Claude 2026-12-16 | Self-contained evidence methods; Q5–Q8 added; Q dependencies tagged; AC-002, 004, 011, 014, 016, 018, 019, 021–023, 025–027, 030–032, 036, 038, 041, 043, 046, 049, 052, 058, 060, 065, 067, 070, 073 tightened; critical term split | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
 | 0.4 | BLOCKED on Q9–Q10 | Claude 2026-12-16 | Owner answers to Q1–Q8 recorded; A-002, A-003 closed; A-005, Q9, Q10 added; AC-004, 006, 007, 011–013, 021–023, 030, 034, 035, 038, 046, 049, 055 updated; owner follow-up answers on repeats, ordering, conflicts, patterns, snapshots and versions; terminology for exclusion and quarantine | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
+| 0.5 | REVIEWED - AWAITING OWNER APPROVAL | Claude 2026-12-16 | Owner answers to Q9 and Q10 recorded; no open questions or blockers; Q2 mg/dL band rule for rounded values; AC-051, AC-058 updated; provisional changes update SPEC.md (C-003); README covers AC-056 and AC-058 | git history of SPEC.md | ready (Codex, Gemini, Claude) | pending |
