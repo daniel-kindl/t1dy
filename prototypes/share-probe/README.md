@@ -34,8 +34,9 @@ them outside the repository and delete them after the run. The probe never
 prints or logs them.
 
 The account is the owner's own Dexcom (publisher) login, not a follower's.
-Share must be on in the G7 app with at least one follower, or Share holds no
-data to read (pydexcom README).
+The pydexcom README says Share needs at least one follower. The owner's
+account, without a follower, passed the smoke test on 2026-12-16 (login,
+latest reading, 24-hour backfill), so the probe does not require one.
 
 ## What it sends
 
