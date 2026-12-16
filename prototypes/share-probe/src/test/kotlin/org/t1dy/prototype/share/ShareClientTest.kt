@@ -110,7 +110,7 @@ class ShareClientTest {
         val server = assertFailsWith<ShareException> {
             ShareClient(ScriptedTransport(error("SomethingNew")), credentials).login()
         }
-        assertEquals(FailureKind.SERVER to "SomethingNew", server.kind to server.code)
+        assertEquals(FailureKind.SERVER to "other", server.kind to server.code)
         assertEquals(FailureKind.SERVER, kindOf(HttpResponse(503, "<html>down</html>")) { it.login() })
         val offline = ShareClient({ _, _, _ -> throw IOException("synthetic") }, credentials)
         assertEquals(FailureKind.NETWORK, assertFailsWith<ShareException> { offline.login() }.kind)
@@ -141,5 +141,22 @@ class ShareClientTest {
         }
         val text = "${failure.message} $credentials"
         listOf("synthetic-user", "synthetic-password", ACCOUNT, SESSION).forEach { assertFalse(it in text, it) }
+    }
+
+    @Test
+    fun `an account code wins over the rate-limit status`() {
+        val locked = HttpResponse(429, """{"Code":"SSO_AuthenticateMaxAttemptsExceeded","Message":"synthetic"}""")
+        assertEquals(FailureKind.MAX_ATTEMPTS, kindOf(locked) { it.login() })
+        val wrong = HttpResponse(429, """{"Code":"AccountPasswordInvalid","Message":"synthetic"}""")
+        assertEquals(FailureKind.AUTH_FAILED, kindOf(wrong) { it.login() })
+    }
+
+    @Test
+    fun `an unknown error code is not kept`() {
+        val failure = assertFailsWith<ShareException> {
+            ShareClient(ScriptedTransport(error("synthetic-user:$ACCOUNT")), credentials).login()
+        }
+        assertEquals("other", failure.code)
+        listOf("synthetic-user", ACCOUNT).forEach { assertFalse(it in failure.message.orEmpty(), it) }
     }
 }

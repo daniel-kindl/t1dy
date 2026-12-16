@@ -30,6 +30,8 @@ private class SyntheticRun {
     val gapLacks = mutableSetOf<Instant>()
     val sessions = mutableListOf("start" to true, "renewal" to true)
     var referenceOk = true
+    var referenceAt: Instant = PLAN.runEnd
+    var ownerFixed = false
     var complete = true
 
     fun events(): List<JsonObject> = buildList {
@@ -54,8 +56,8 @@ private class SyntheticRun {
         }
         add(request("gap", PLAN.pauseEnd, present.filter { PLAN.inPause(it) && it !in gapLacks }))
         if (referenceOk) {
-            add(request("reference", PLAN.runEnd, present.filter { it >= PLAN.runEnd.minus(Duration.ofHours(24)) }))
-            add(request("reference", PLAN.runEnd, present.filter { it in neverPolled || it !in firstPoll }))
+            add(request("reference", referenceAt, present.filter { it >= referenceAt.minus(Duration.ofHours(24)) && it < referenceAt }))
+            add(request("reference", referenceAt, present.filter { it in neverPolled || it !in firstPoll }))
         } else {
             add(event("request", PLAN.runEnd) {
                 put("request", "reference")
@@ -63,12 +65,15 @@ private class SyntheticRun {
                 put("failure", "NETWORK")
             })
         }
+        if (ownerFixed) add(event("owner_fixed", PLAN.runEnd) {})
         if (complete) add(event("end", PLAN.runEnd) {})
     }
 
-    private fun request(name: String, at: Instant, samples: Collection<Instant>) = event("request", at) {
+    fun request(name: String, at: Instant, samples: Collection<Instant>, minutes: Int = 1440) = event("request", at) {
         put("request", name)
         put("ok", true)
+        put("minutes", minutes)
+        put("maxCount", 288)
         put("samples", JsonArray(samples.map { JsonPrimitive(it.toEpochMilli()) }))
     }
 
@@ -174,5 +179,30 @@ class SummaryTest {
         val run = SyntheticRun()
         run.complete = false
         assertEquals(Verdict.REVISE, Summary.of(run.events()).verdict)
+    }
+
+    @Test
+    fun `a reference request that misses the pause does not count`() {
+        val run = SyntheticRun()
+        run.referenceAt = PLAN.runEnd.plus(Duration.ofHours(12))
+        val summary = Summary.of(run.events())
+        assertEquals(false to Verdict.REVISE, summary.referenceOk to summary.verdict)
+    }
+
+    @Test
+    fun `a reference answer cut at maxCount before the pause does not count`() {
+        val run = SyntheticRun()
+        run.referenceOk = false
+        val cut = (0L until 288L).map { PLAN.runEnd.minus(min(it + 1)) }
+        val events = run.events() + run.request("reference", PLAN.runEnd, cut)
+        assertEquals(false, Summary.of(events).referenceOk)
+    }
+
+    @Test
+    fun `the owner's confirmation counts as a manual renewal without a login`() {
+        val run = SyntheticRun()
+        run.ownerFixed = true
+        val summary = Summary.of(run.events())
+        assertEquals(1 to Verdict.STOP, summary.manualRenewals to summary.verdict)
     }
 }

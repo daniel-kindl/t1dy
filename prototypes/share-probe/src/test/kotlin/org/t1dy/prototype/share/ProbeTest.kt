@@ -160,10 +160,91 @@ class ProbeTest {
         assertTrue(log.read().all { event: JsonObject -> event.keys.all { it in ALLOWED_KEYS } })
     }
 
+    @Test
+    fun `setup time before the loop does not lose the first poll`() {
+        clock.current = START.plusSeconds(1)
+        assertEquals(0, probe(share()).run())
+        assertEquals(START.plusSeconds(1), requests("poll").first().instant("at"))
+    }
+
+    @Test
+    fun `missed slots after a suspension are skipped, not caught up`() {
+        val share = share()
+        val wake = START.plus(Duration.ofHours(1))
+        var jumped = false
+        val probe = probe(Transport { endpoint, query, body ->
+            if (!jumped && clock.now() == wake) {
+                jumped = true
+                clock.current = wake.plus(Duration.ofMinutes(20))
+            }
+            share.post(endpoint, query, body)
+        })
+        assertEquals(0, probe.run())
+        val sent = reads(share).map { it.first }.filter { it < plan.pauseStart }
+        assertTrue(sent.zipWithNext().all { (a, b) -> Duration.between(a, b) >= RunPlan.POLL_INTERVAL }, "back-to-back polls")
+        assertEquals(1, sent.count { it > wake && it <= wake.plus(Duration.ofMinutes(20)) })
+    }
+
+    @Test
+    fun `a gap request cut off by a crash is not sent again`() {
+        val share = share()
+        val crashing = probe(Transport { endpoint, query, body ->
+            if (endpoint == ShareClient.READ && clock.now() == plan.pauseEnd) throw Crash()
+            share.post(endpoint, query, body)
+        })
+        runCatching { crashing.run() }.onSuccess { error("expected a crash") }
+        assertEquals(0, probe(share).run())
+        assertTrue(requests("gap").isEmpty())
+        assertEquals(1, events("attempt").count { it.string("request") == "gap" })
+        assertTrue(share.requests.none { it.first > plan.pauseEnd && it.first < plan.pauseEnd.plus(RunPlan.POLL_INTERVAL) })
+    }
+
+    @Test
+    fun `a crash loop at login sends at most one login per slot`() {
+        val share = share()
+        repeat(3) {
+            runCatching {
+                probe(Transport { endpoint, query, body ->
+                    if (endpoint == ShareClient.AUTHENTICATE) {
+                        share.requests += clock.now() to endpoint
+                        throw Crash()
+                    }
+                    share.post(endpoint, query, body)
+                }).run()
+            }
+        }
+        val logins = share.requests.filter { it.second == ShareClient.AUTHENTICATE }.map { it.first }
+        assertEquals(3, logins.size)
+        assertTrue(logins.zipWithNext().all { (a, b) -> Duration.between(a, b) >= RunPlan.POLL_INTERVAL })
+    }
+
+    @Test
+    fun `a restart too late for the reference window does not send it`() {
+        val share = share()
+        val crashing = probe(Transport { endpoint, query, body ->
+            if (clock.now() >= plan.runEnd) throw Crash()
+            share.post(endpoint, query, body)
+        })
+        runCatching { crashing.run() }
+        clock.current = plan.runEnd.plus(Duration.ofHours(12))
+        val sentBefore = share.requests.size
+        assertEquals(0, probe(share).run())
+        assertEquals(sentBefore, share.requests.size)
+    }
+
+    @Test
+    fun `the owner's confirmation survives a crash before the login`() {
+        assertEquals(Probe.EXIT_OWNER, probe(share(), password = "wrong").run())
+        runCatching { probe(Transport { _, _, _ -> throw Crash() }).run(ownerFixed = true) }
+        assertEquals(0, probe(share()).run())
+        assertEquals(1, events("owner_fixed").size)
+        assertEquals(1, Summary.of(log.read()).manualRenewals)
+    }
+
     private companion object {
         val ALLOWED_KEYS = setOf(
             "type", "at", "runStart", "runEnd", "pauseStart", "pauseEnd", "pollMinutes", "pollMaxCount",
-            "resumed", "kind", "automatic", "request", "ok", "samples", "failure", "status", "code", "reason",
+            "resumed", "kind", "automatic", "request", "ok", "minutes", "maxCount", "samples", "failure", "status", "code", "reason",
         )
     }
 }

@@ -96,8 +96,9 @@ data class Summary(
             val withinShare = if (live.isEmpty()) 0.0 else within.toDouble() / live.size
 
             val gap = samplesOf("gap").filter(plan::inPause).toSet()
-            val reference = samplesOf("reference").filter(plan::inPause).toSet()
-            val referenceOk = okReads.any { it.string("request") == "reference" }
+            val references = okReads.filter { it.string("request") == "reference" && coversPause(it, plan) }
+            val reference = references.flatMap { it.samples }.filter(plan::inPause).toSet()
+            val referenceOk = references.isNotEmpty()
             val gapOk = okReads.any { it.string("request") == "gap" }
             val pauseSlots = slots(plan.pauseStart, plan.pauseEnd)
             val emptyPause = pauseSlots.filter { slot -> (gap + reference).none { inSlot(it, slot) } }
@@ -105,7 +106,8 @@ data class Summary(
 
             val sessions = events.filter { it.type == "session" }
             val renewals = sessions.filter { it.string("kind") == "renewal" }
-            val manual = renewals.count { !(it["automatic"] as JsonPrimitive).boolean }
+            // The owner's confirmation is the manual action, logged even when no login followed.
+            val manual = maxOf(events.count { it.type == "owner_fixed" }, renewals.count { !(it["automatic"] as JsonPrimitive).boolean })
             val errors = reads.filterNot { it.ok }.plus(events.filter { it.type == "request" && it.string("request") == "login" })
                 .groupingBy { "${it.string("request")}:${it.string("failure")}" + (it.string("code")?.let { c -> ":$c" } ?: "") }
                 .eachCount()
@@ -152,6 +154,20 @@ data class Summary(
                 if (summary.renewals == 0) add("no session renewal observed: renewal untested")
             }
             return if (missing.isEmpty()) Verdict.PROCEED to listOf("all proceed rules hold") else Verdict.REVISE to missing
+        }
+
+        /**
+         * A reference request counts only when its window covers the whole
+         * pause and Share did not cut the answer at maxCount before it.
+         */
+        private fun coversPause(request: JsonObject, plan: RunPlan): Boolean {
+            val at = request.instant("at")
+            val minutes = (request["minutes"] as? JsonPrimitive)?.long ?: return false
+            val maxCount = (request["maxCount"] as? JsonPrimitive)?.long ?: return false
+            val samples = request.samples
+            val windowCovers = !at.minus(Duration.ofMinutes(minutes)).isAfter(plan.pauseStart) && !at.isBefore(plan.pauseEnd)
+            val notCut = samples.size < maxCount || samples.minOrNull()?.let { !it.isAfter(plan.pauseStart) } == true
+            return windowCovers && notCut
         }
 
         private fun slots(from: Instant, to: Instant): List<Instant> =

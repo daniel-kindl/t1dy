@@ -103,11 +103,14 @@ class ShareClient(private val transport: Transport, private val credentials: Cre
         } catch (_: IOException) {
             throw ShareException(FailureKind.NETWORK)
         }
-        if (response.status == HTTP_TOO_MANY_REQUESTS) {
-            throw ShareException(FailureKind.RATE_LIMITED, response.status, errorCode(response.body))
-        }
         if (response.status !in HTTP_OK_RANGE) {
-            throw classify(response)
+            val failure = classify(response)
+            // An account code wins over the status, so a lockout is never retried as a rate limit.
+            throw if (failure.kind == FailureKind.SERVER && response.status == HTTP_TOO_MANY_REQUESTS) {
+                ShareException(FailureKind.RATE_LIMITED, response.status, failure.code)
+            } else {
+                failure
+            }
         }
         return parse(response.body) ?: throw ShareException(FailureKind.MALFORMED, response.status)
     }
@@ -119,6 +122,15 @@ class ShareClient(private val transport: Transport, private val credentials: Cre
         const val READ = "Publisher/ReadPublisherLatestGlucoseValues"
         const val MAX_MINUTES = 1440
         const val MAX_COUNT = 288
+        private const val OTHER_CODE = "other"
+        private val KNOWN_CODES = setOf(
+            "SessionIdNotFound",
+            "SessionNotValid",
+            "AccountPasswordInvalid",
+            "SSO_AuthenticateMaxAttemptsExceeded",
+            "SSO_InternalError",
+            "InvalidArgument",
+        )
         private const val ZERO_ID = "00000000-0000-0000-0000-000000000000"
         private const val HTTP_TOO_MANY_REQUESTS = 429
         private val HTTP_OK_RANGE = 200..299
@@ -131,9 +143,6 @@ class ShareClient(private val transport: Transport, private val credentials: Cre
             null
         }
 
-        private fun errorCode(body: String): String? =
-            ((parse(body) as? JsonObject)?.get("Code") as? JsonPrimitive)?.takeIf { it.isString }?.content
-
         private fun classify(response: HttpResponse): ShareException {
             val error = parse(response.body) as? JsonObject
             val code = (error?.get("Code") as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -145,7 +154,8 @@ class ShareClient(private val transport: Transport, private val credentials: Cre
                 code == "SSO_InternalError" && message.contains("Cannot Authenticate") -> FailureKind.AUTH_FAILED
                 else -> FailureKind.SERVER
             }
-            return ShareException(kind, response.status, code)
+            // Only known codes are kept: an unknown one could echo a login or an ID.
+            return ShareException(kind, response.status, code?.let { if (it in KNOWN_CODES) it else OTHER_CODE })
         }
 
         /** Share answers a failed login with the all-zero ID instead of an error. */

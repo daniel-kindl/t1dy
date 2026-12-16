@@ -1,5 +1,6 @@
 package org.t1dy.prototype.share
 
+import java.time.Duration
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -45,12 +46,15 @@ class Probe(
     /**
      * Returns 0 when the run is complete, [EXIT_OWNER] when the owner must
      * act. After such a stop it refuses to start until the owner confirms the
-     * fix with [ownerFixed], so a restart policy cannot lock the account.
+     * fix with [ownerFixed], so a restart policy cannot lock the account. The
+     * confirmation is logged before any request: it counts as a manual
+     * renewal even if the probe crashes before it logs in.
      */
     fun run(ownerFixed: Boolean = false): Int {
         val history = log.read()
-        val stopped = history.lastOrNull { it.type == "stop" || it.type == "start" }?.type == "stop"
+        val stopped = history.lastOrNull { it.type == "stop" || it.type == "owner_fixed" }?.type == "stop"
         if (stopped && !ownerFixed) return EXIT_OWNER
+        if (stopped) log.append(event("owner_fixed") {})
         val plan = history.firstOrNull { it.type == "run" }?.let(::planOf) ?: requestedPlan.also { log.append(runEvent(it)) }
         val resumed = history.any { it.type == "start" }
         log.append(event("start") { put("resumed", resumed) })
@@ -59,20 +63,25 @@ class Probe(
             resumed -> "restart" to true
             else -> "start" to true
         }
+        val attempts = history.filter { it.type == "attempt" }
+        // A restart never reuses a slot that already sent a request, and never
+        // repeats the gap or the reference request, even one cut off by a crash.
+        var lastAttempt = attempts.maxOfOrNull { it.instant("at") }
+        var gapDone = attempts.any { it.string("request") == "gap" }
         return try {
-            var gapDone = history.any { it.type == "request" && it.string("request") == "gap" }
-            for (slot in plan.pollTimes().filter { it >= clock.now() }) {
+            for (slot in plan.pollTimes()) {
+                if (lastAttempt != null && slot <= lastAttempt) continue
+                if (clock.now() > slot.plus(GRACE)) continue
                 clock.sleepUntil(slot)
+                if (clock.now() > slot.plus(GRACE)) continue
                 if (!gapDone && slot >= plan.pauseEnd) {
                     read("gap", plan.gapMinutes(clock.now()), ShareClient.MAX_COUNT)
                     gapDone = true
                 }
                 read("poll", RunPlan.POLL_MINUTES, RunPlan.POLL_MAX_COUNT)
+                lastAttempt = clock.now()
             }
-            if (history.none { it.type == "request" && it.string("request") == "reference" }) {
-                clock.sleepUntil(plan.runEnd)
-                read("reference", ShareClient.MAX_MINUTES, ShareClient.MAX_COUNT)
-            }
+            if (attempts.none { it.string("request") == "reference" }) reference(plan)
             log.append(event("end") {})
             0
         } catch (stop: OwnerActionNeeded) {
@@ -81,12 +90,23 @@ class Probe(
         }
     }
 
+    /** The 24-hour reference request, only while its window still covers the whole pause. */
+    private fun reference(plan: RunPlan) {
+        clock.sleepUntil(plan.runEnd)
+        if (clock.now().minus(Duration.ofMinutes(ShareClient.MAX_MINUTES.toLong())) > plan.pauseStart) {
+            log.append(event("skipped") { put("request", "reference") })
+            return
+        }
+        read("reference", ShareClient.MAX_MINUTES, ShareClient.MAX_COUNT)
+    }
+
     /** The kind and the automatic flag of the next successful login. */
     private var pendingSession: Pair<String, Boolean> = "start" to true
 
     /** Logs in when there is no session. False when the login failed; the slot is then skipped. */
     private fun ensureSession(request: String): Boolean {
         if (client.hasSession) return true
+        log.append(event("attempt") { put("request", "login") })
         try {
             client.login()
         } catch (failure: ShareException) {
@@ -105,6 +125,7 @@ class Probe(
     }
 
     private fun read(request: String, minutes: Int, maxCount: Int) {
+        log.append(event("attempt") { put("request", request) })
         if (!ensureSession(request)) return
         if (attempt(request, minutes, maxCount) == FailureKind.SESSION_EXPIRED) {
             // One renewal and one repeat of the same read: the poll of this slot.
@@ -116,7 +137,7 @@ class Probe(
     /** Sends one read and logs it. Returns the failure kind, or null on success. */
     private fun attempt(request: String, minutes: Int, maxCount: Int): FailureKind? =
         try {
-            logSamples(request, client.readings(minutes, maxCount))
+            logSamples(request, minutes, maxCount, client.readings(minutes, maxCount))
             null
         } catch (failure: ShareException) {
             log.append(failureEvent(request, failure))
@@ -124,10 +145,12 @@ class Probe(
             failure.kind
         }
 
-    private fun logSamples(request: String, samples: List<Instant>) {
+    private fun logSamples(request: String, minutes: Int, maxCount: Int, samples: List<Instant>) {
         log.append(event("request") {
             put("request", request)
             put("ok", true)
+            put("minutes", minutes)
+            put("maxCount", maxCount)
             put("samples", JsonArray(samples.map { JsonPrimitive(it.toEpochMilli()) }))
         })
     }
@@ -158,6 +181,9 @@ class Probe(
 
     companion object {
         const val EXIT_OWNER = 3
+
+        /** A slot more than this late is skipped, not caught up (P2 uses the same on-time window). */
+        val GRACE: Duration = Duration.ofMinutes(2)
 
         fun planOf(run: JsonObject): RunPlan = RunPlan(
             run.instant("runStart"),
