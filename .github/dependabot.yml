@@ -1,0 +1,25 @@
+version: 2
+
+# The project has no code yet. Add an entry for each ecosystem with its first
+# manifest: gradle for the Android and Wear OS apps, gomod for the companion,
+# npm for the dashboard (SPEC.md R-041, R-044, R-045).
+#
+# The cooldown waits 7 days after a release before it proposes the release, so a
+# compromised or withdrawn version has time to be found first.
+
+updates:
+  # The actions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
