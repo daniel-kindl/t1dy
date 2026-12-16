@@ -64,11 +64,12 @@ These limits apply to every task. A project rule cannot remove them.
   - Spec structure: `node ~/.agents/skills/dk-spec/scripts/check-spec.mjs SPEC.md` (CI fetches the same script at a fixed dkstack commit)
   - Workflows: `actionlint -no-color -shellcheck=shellcheck` (actionlint 1.7.12 with ShellCheck 0.11.0, as pinned in `validate.yml`)
   - Secrets in the history: `gitleaks git --redact --no-banner --exit-code 1 .` (gitleaks 8.30.1)
+- Prototypes: Gradle build in `prototypes/` (Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, JDK 21). Commands, emulators and devices are in [prototypes/README.md](prototypes/README.md). The PC has 16 GB of RAM: run at most one emulator at a time, and use the Galaxy A14 5G as the phone.
 - Product test, coverage, lint and format commands: none yet. Add them here with the first product code.
 - A critical change, as SPEC.md Terminology defines it, needs the owner's approval before merge (R-071).
 - Plans: `docs/plans/`. The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).
 - Docs for users: [README.md](README.md). Security policy: [.github/SECURITY.md](.github/SECURITY.md). Docs for developers: this file and SPEC.md. No operator docs yet.
 - The default branch is `main`. Pull requests merge with squash merge only.
 - GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add the `validate` check as required when the owner adds a ruleset. The ruleset `dkstack: release tags` keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting, Dependabot alerts and security updates are on.
-- Dependabot (`.github/dependabot.yml`) updates GitHub Actions weekly. Add gradle, gomod and npm entries with the first manifests.
+- Dependabot (`.github/dependabot.yml`) updates GitHub Actions and the Gradle build in `prototypes/` weekly. Add gomod and npm entries with the first manifests.
 - Project exception: the `main` rule in Hard limits follows the owner's decision of 2026-12-14 (homebase decision 0004) instead of the dkstack sample, which allows no direct push to `main`. The owner chose this on 2026-12-16.

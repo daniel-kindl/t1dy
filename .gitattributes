@@ -1,2 +1,4 @@
 # LF on every machine, also Windows clones with core.autocrlf=true.
 * text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary

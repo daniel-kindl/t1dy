@@ -28,3 +28,50 @@ and verdicts.
   is allowed.
 - **Own README.** Each prototype folder has a README with its build, run and
   summary commands.
+- **Small on memory.** The development PC has 16 GB of RAM. Run at most one
+  emulator at a time, started with `scripts/emulator.sh`, which refuses a
+  second one. Use the Galaxy A14 5G as the phone wherever a phone is needed,
+  so only the Wear emulator runs. Do not build while an emulator boots.
+
+## Setup
+
+One time, with `ANDROID_HOME` set to `~/Android/Sdk`:
+
+```bash
+sdkmanager --install "emulator" "system-images;android-34;google_apis_playstore;x86_64" \
+  "system-images;android-37.0;google_apis_playstore;x86_64" "system-images;android-34;android-wear;x86_64"
+scripts/create-avds.sh
+```
+
+`create-avds.sh` creates `t1dy-phone-34` (the R-055 minimum), `t1dy-phone-37`
+(a current API) and `t1dy-wear-34` (Wear OS 5).
+
+## Commands
+
+Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
+9.9.3 is pinned by the wrapper and its SHA-256.
+
+- Build: `./gradlew :hello-phone:assembleDebug :hello-wear:assembleDebug`
+- Start one emulator: `scripts/emulator.sh t1dy-wear-34` (it runs as
+  `emulator-5554`). Stop it: `adb -s emulator-5554 emu kill`
+- Smoke test: `scripts/smoke.sh <phone-serial> <wear-serial>`, for example
+  `scripts/smoke.sh R92W60RZV4B emulator-5554` with the A14 over USB and the
+  Wear emulator. It builds both apps, installs and launches each, and fails
+  unless each activity is in front.
+- Script tests (no device): `scripts/resumed.test.sh`
+
+## Devices
+
+- Galaxy A14 5G (`SM-A146P`), Android 15 (API 35), serial `R92W60RZV4B`.
+  USB works. Wireless ADB, after one USB connection (the mode resets on
+  reboot):
+
+  ```bash
+  adb -s R92W60RZV4B tcpip 5555
+  adb connect <a14-wifi-ip>:5555   # ip: adb shell ip -f inet addr show wlan0
+  ```
+
+  Then use `<a14-wifi-ip>:5555` as the phone serial.
+- Watch pairing: the Wear emulator pairs with the A14 through the Wear OS app
+  on the A14, signed in with the owner's Google account. This is a one-time
+  step that only the owner can do; increment 5 needs it.
