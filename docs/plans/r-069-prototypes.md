@@ -240,6 +240,11 @@ the WorkManager strategy chains one-time requests. Order of the runs:
 optimization exemption (Android default); a strategy that fails is rerun
 with the exemption only if the owner asks. The Share phase is one 72-hour
 run of the best strategy, not three.
+The `ALARM_CLOCK` run started on 2026-12-16 at 20:37 CET (prototype at
+`e83bd30`, slot 0 at 20:42:35, A14 unplugged at 20:37:52 at 80 %, no
+battery optimization exemption). Reboot by `adb reboot` over Wi-Fi from the
+development PC on Fri 18 Dec 08:45 (user timer `t1dy-p2-reboot`). Earliest
+collection: Sat 19 Dec 20:43 CET.
 
 ### 5. P3 Watch sync
 
