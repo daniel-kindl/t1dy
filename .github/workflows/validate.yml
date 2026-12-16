@@ -1,7 +1,8 @@
 name: validate
 
 # Runs the repository checks: the script tests, the Markdown links, the
-# specification structure, the workflows and a secret scan of the history.
+# specification structure, the workflows, the Share probe tests and a secret
+# scan of the history.
 # The job name "validate" is meant to become the required check of main.
 # This workflow does not tag, release or publish.
 
@@ -23,7 +24,7 @@ jobs:
   validate:
     name: validate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +87,21 @@ jobs:
       - name: Run the tests of the prototype scripts
         if: ${{ !cancelled() }}
         run: prototypes/scripts/resumed.test.sh
+
+      # The Share probe is a standalone JVM build: it needs no Android SDK.
+      # Gradle is fixed by the wrapper and its SHA-256.
+      - name: Set up Java
+        id: java
+        if: ${{ !cancelled() }}
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Run the tests of the Share probe
+        if: ${{ !cancelled() && steps.java.outcome == 'success' }}
+        working-directory: prototypes
+        run: ./gradlew -p share-probe --no-daemon test
 
       # The secret scan reads each commit of the repository history.
       # The binary is fixed by version and SHA-256.

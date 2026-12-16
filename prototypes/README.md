@@ -59,6 +59,7 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
   Wear emulator. It builds both apps, installs and launches each, and fails
   unless each activity is in front.
 - Script tests (no device): `scripts/resumed.test.sh`
+- Share probe (P1): a standalone JVM build in [share-probe/](share-probe/README.md).
 
 ## Devices
 
