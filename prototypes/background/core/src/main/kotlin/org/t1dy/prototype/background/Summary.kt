@@ -101,11 +101,12 @@ data class Summary(
             val stop = records.firstOrNull { it.event == "stop" }
             val recordedEnd = endMs ?: stop?.long("time") ?: records.maxOfOrNull { it.long("time") } ?: schedule.startMs
             // Plugging the phone in to collect can release a deferred attempt before the stop
-            // record. The run ends at the slot of the first such trailing attempt.
+            // record. The run ends when the first such trailing attempt ran (the plug-in), so the
+            // slots it was deferred over still count as missing.
             val ordered = records.filter { it.event == "attempt" && it.long("time") < recordedEnd }
             val lastUnplugged = ordered.indexOfLast { !it.bool("plugged") }
             val trailingPlugged = if (lastUnplugged >= 0) ordered.drop(lastUnplugged + 1) else emptyList()
-            val end = trailingPlugged.firstOrNull()?.let { schedule.plannedAt(it.long("slot")) }?.coerceAtMost(recordedEnd) ?: recordedEnd
+            val end = trailingPlugged.firstOrNull()?.long("time") ?: recordedEnd
             val inRun = records.filter { it.long("time") < end }
 
             val attempts = inRun.filter { it.event == "attempt" }

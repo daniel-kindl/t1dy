@@ -27,11 +27,15 @@ object AlertSummary {
                         "ack" -> appendLine("  acknowledged after ${record.field("time").toLong() - start.field("time").toLong()} ms")
                     }
                 }
-            if (events.none { it.field("event") == "ack" }) {
-                val logged = events.filter { it.field("event") == "alert" }.map { it.field("step").toInt() }.toSet()
-                val missing = AlertPlan.steps[scenario].orEmpty().indices.filter { it !in logged }
-                if (missing.isNotEmpty()) appendLine("  missing steps: $missing")
-            }
+            // A step is missing when it was due before the acknowledgment, or at all without one.
+            val ackTime = events.firstOrNull { it.field("event") == "ack" }?.field("time")?.toLong() ?: Long.MAX_VALUE
+            val logged = events.filter { it.field("event") == "alert" }.map { it.field("step").toInt() }.toSet()
+            val startTime = start.field("time").toLong()
+            val minute = start.field("minuteMs").toLong()
+            val missing = AlertPlan.steps[scenario].orEmpty().withIndex()
+                .filter { (step, minutes) -> step !in logged && startTime + minutes * minute < ackTime }
+                .map { it.index }
+            if (missing.isNotEmpty()) appendLine("  missing steps: $missing")
         }
     }
 

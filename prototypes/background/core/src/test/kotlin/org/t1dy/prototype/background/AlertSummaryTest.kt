@@ -22,6 +22,7 @@ class AlertSummaryTest {
             |  step 0: late 500 ms, escalated false, interruption filter 2, policy access false, channel bypasses DND false, full-screen intent true, alarm volume 6
             |  step 2: late 2000 ms, escalated true, interruption filter 2, policy access false, channel bypasses DND false, full-screen intent true, alarm volume 6
             |  acknowledged after 660000 ms
+            |  missing steps: [1]
             |
             """.trimMargin(),
             AlertSummary.render(records),

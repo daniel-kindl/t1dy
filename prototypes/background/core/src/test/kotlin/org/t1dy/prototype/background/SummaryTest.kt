@@ -98,11 +98,23 @@ class SummaryTest {
     fun `attempts after the phone is plugged in at the end are cut off`() {
         val records = run(fetch(0), fetch(1), fetch(2, plugged = true), fetch(3, plugged = true), end = start + 20 * minute + 30_000)
         val summary = Summary.of(records)
-        assertEquals(start + 10 * minute, summary.endMs)
+        assertEquals(start + 10 * minute + 10_000, summary.endMs)
         assertTrue(summary.pluggedCutoff)
-        assertEquals(2, summary.slots)
+        assertEquals(3, summary.slots)
+        assertEquals(1, summary.missingSlots, "the slot of the plugged attempt is not measured as on time")
         assertEquals(0, summary.pluggedAttempts)
         assertFalse(summary.reasons.any { "plugged" in it }, summary.reasons.toString())
+    }
+
+    @Test
+    fun `a wake deferred until the plug-in leaves its slots missing`() {
+        // Slot 2 should have run at 10 minutes; the phone only woke it at the plug-in, 3 hours later.
+        val records = run(fetch(0), fetch(1), fetch(2, lateMs = 3 * 60 * minute, plugged = true), end = start + 4 * 60 * minute)
+        val summary = Summary.of(records)
+        assertEquals(start + 3 * 60 * minute + 10 * minute, summary.endMs)
+        assertEquals(38, summary.slots)
+        assertEquals(36, summary.missingSlots)
+        assertTrue(summary.longestGapMs > 3 * 60 * minute)
     }
 
     @Test

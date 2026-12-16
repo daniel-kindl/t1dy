@@ -70,8 +70,9 @@ Run from the `prototypes/` folder, with `ANDROID_HOME` set.
    `scripts/background-collect.sh R92W60RZV4B background/out/<run>`. It stops
    the run, dumps the battery stats, pulls the logs and writes `summary.txt`.
    The plug-in can release a deferred attempt before the stop record; the
-   summary ends the run at the slot of the first plugged attempt after the
-   last unplugged one, so the plug-in does not spoil the run.
+   summary ends the run when the first plugged attempt after the last
+   unplugged one ran (the plug-in). Slots that the phone deferred until then
+   still count as missing, and the plugged attempt is not counted.
 
 Summary by hand: `./gradlew :background:core:installDist`, then
 `background/core/build/install/background-summary/bin/background-summary <run>/attempts.jsonl --battery <run>/batterystats.txt --uid u0aNNN`
