@@ -201,6 +201,10 @@ after the run, no restart after an authentication stop). The owner has no
 Share follower. The live smoke test passed without one on 2026-12-16 from
 this PC (OUS host): login ok, latest reading 177 s old, 24-hour backfill 287
 samples. So Share works from Czechia without a follower.
+The 72-hour run started on tangolab on 2026-12-16 at 17:02 CET (probe at
+`e24d197`, unit `t1dy-share-probe.service` of the user `agent`, Java 27 from
+mise runs the JDK 21 build). Pause Sat 19 Dec 03:02 to 06:02 CET, end Sat 19
+Dec 17:02 CET, before the Sunday upgrade reboot.
 
 ### 4. P2 Android background behavior
 
