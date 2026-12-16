@@ -1,5 +1,8 @@
 package org.t1dy.prototype.background
 
+import android.app.AlarmManager
+import android.content.Intent
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -59,6 +62,37 @@ class StrategyTest {
 
         Runs.attempt(context, current, 0)
         assertEquals(1, RunLog.attempts(context).read().count { it.string("event") == "attempt" })
+    }
+
+    @Test
+    fun aRepeatedWakeOfAClaimedSlotReschedulesTheChain() {
+        Runs.start(context, Strategy.ALARM_CLOCK, interval, Source.LOCAL, "", firstDelayMs = 60_000)
+        val run = RunStore.load(context)!!
+        // A process death after the claim of slot 0 and before its successor was scheduled.
+        RunStore.claim(context, run.runId, 0)
+        Runs.cancelScheduled(context)
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        assertTrue(alarms.nextAlarmClock?.showIntent?.creatorPackage != context.packageName)
+
+        Runs.attempt(context, run.runId, 0)
+
+        val next = alarms.nextAlarmClock!!
+        assertEquals(context.packageName, next.showIntent.creatorPackage)
+        assertEquals(run.schedule.plannedAt(1), next.triggerTime)
+        assertEquals(0, RunLog.attempts(context).read().count { it.string("event") == "attempt" })
+    }
+
+    @Test
+    fun aRecreatedControlActivityDoesNotRestartTheRun() {
+        val start = Intent(context, ControlActivity::class.java)
+            .putExtra("action", "start")
+            .putExtra("strategy", Strategy.ALARM_CLOCK.name)
+        ActivityScenario.launch<ControlActivity>(start).use { scenario ->
+            val runId = RunStore.load(context)!!.runId
+            scenario.recreate()
+            assertEquals(runId, RunStore.load(context)!!.runId)
+            assertEquals(1, RunLog.attempts(context).read().count { it.string("event") == "start" })
+        }
     }
 
     private fun check(strategy: Strategy) {

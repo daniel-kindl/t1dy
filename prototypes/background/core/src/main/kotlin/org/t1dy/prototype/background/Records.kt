@@ -83,6 +83,17 @@ data class AlertState(
     val alarmVolume: Int,
 )
 
+/** The alert check: minutes from the scenario start (Q5, AC-006). The last step of a critical scenario is escalated. */
+object AlertPlan {
+    val steps: Map<String, List<Long>> = mapOf(
+        "low" to listOf(0L),
+        "urgent_low" to listOf(0L, 5L, 10L),
+        "stale" to listOf(20L, 35L, 50L),
+    )
+
+    fun escalated(scenario: String, step: Int): Boolean = scenario != "low" && step == steps.getValue(scenario).lastIndex
+}
+
 object AlertRecords {
     fun step(scenario: String, step: Int, plannedMs: Long, timeMs: Long, escalated: Boolean, state: AlertState): JsonObject =
         buildJsonObject {

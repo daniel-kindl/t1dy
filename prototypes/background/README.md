@@ -69,6 +69,9 @@ Run from the `prototypes/` folder, with `ANDROID_HOME` set.
 5. After at least 72 hours, plug it in and run at once
    `scripts/background-collect.sh R92W60RZV4B background/out/<run>`. It stops
    the run, dumps the battery stats, pulls the logs and writes `summary.txt`.
+   The plug-in can release a deferred attempt before the stop record; the
+   summary ends the run at the slot of the first plugged attempt after the
+   last unplugged one, so the plug-in does not spoil the run.
 
 Summary by hand: `./gradlew :background:core:installDist`, then
 `background/core/build/install/background-summary/bin/background-summary <run>/attempts.jsonl --battery <run>/batterystats.txt --uid u0aNNN`
@@ -96,6 +99,9 @@ sounded and was not intercepted.
 
 ## Known limits
 
+- Every logged strategy failure (`exact_alarm_denied`, a refused foreground
+  service start or promotion, a service timeout) keeps a run from meeting
+  the proceed thresholds: the summary lists it as a reason.
 - The emulator check (2026-12-16, API 34): on priority Do Not Disturb the
   escalated step played as `USAGE_ALARM` and was not intercepted, without
   notification policy access, so the channel did not get `bypassDnd`.

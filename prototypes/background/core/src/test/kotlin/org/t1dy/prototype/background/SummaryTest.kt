@@ -86,6 +86,34 @@ class SummaryTest {
     }
 
     @Test
+    fun `each reboot needs its own fetch before the next reboot`() {
+        val first = listOf(Records.boot(start + 11 * minute, 30_000, 8))
+        val second = listOf(Records.boot(start + 21 * minute, 30_000, 9))
+        val summary = Summary.of(run(fetch(0), first, second, fetch(5)))
+        assertEquals(2, summary.reboots)
+        assertFalse(summary.rebootsResumed)
+    }
+
+    @Test
+    fun `attempts after the phone is plugged in at the end are cut off`() {
+        val records = run(fetch(0), fetch(1), fetch(2, plugged = true), fetch(3, plugged = true), end = start + 20 * minute + 30_000)
+        val summary = Summary.of(records)
+        assertEquals(start + 10 * minute, summary.endMs)
+        assertTrue(summary.pluggedCutoff)
+        assertEquals(2, summary.slots)
+        assertEquals(0, summary.pluggedAttempts)
+        assertFalse(summary.reasons.any { "plugged" in it }, summary.reasons.toString())
+    }
+
+    @Test
+    fun `a strategy failure keeps the run from meeting the thresholds`() {
+        val records = run(fetch(0), listOf(Records.failure(start + minute, "fgs_start_ForegroundServiceStartNotAllowedException")))
+        val summary = Summary.of(records)
+        assertEquals(mapOf("fgs_start_ForegroundServiceStartNotAllowedException" to 1), summary.failureKinds)
+        assertTrue(summary.reasons.any { "strategy failures" in it })
+    }
+
+    @Test
     fun `only records after the last start count`() {
         val old = listOf(Records.start(1, Strategy.WORK_MANAGER, Schedule(1, minute), "local")) + fetch(0) + Records.stop(2)
         val summary = Summary.of(old + run(fetch(0)))
@@ -95,8 +123,8 @@ class SummaryTest {
 
     @Test
     fun `reports idle and plugged attempts`() {
-        val summary = Summary.of(run(fetch(0), fetch(1, plugged = true)))
-        assertEquals(2, summary.idleAttempts)
+        val summary = Summary.of(run(fetch(0), fetch(1, plugged = true), fetch(2)))
+        assertEquals(3, summary.idleAttempts)
         assertEquals(1, summary.pluggedAttempts)
         assertTrue(summary.reasons.any { "plugged" in it })
     }

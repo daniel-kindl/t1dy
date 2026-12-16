@@ -40,6 +40,8 @@ data class Summary(
     val startMs: Long,
     val endMs: Long,
     val stopped: Boolean,
+    /** True when attempts after the phone was plugged in at the end were cut off. */
+    val pluggedCutoff: Boolean,
     val slots: Long,
     val onTimeSlots: Long,
     val missingSlots: Long,
@@ -69,7 +71,7 @@ data class Summary(
         appendLine("strategy: $strategy")
         appendLine("meets the proceed thresholds: $meetsProceed; longest gap under 20 min: $underStopGap")
         reasons.forEach { appendLine("  - $it") }
-        appendLine("run: ${"%.2f".format(hours)} h, ended by a stop record: $stopped")
+        appendLine("run: ${"%.2f".format(hours)} h, ended by a stop record: $stopped, cut off at the plug-in: $pluggedCutoff")
         appendLine(
             "slots: $slots, on time $onTimeSlots (${"%.2f".format(onTimeShare * 100)} %), " +
                 "missing $missingSlots, duplicate attempts $duplicateAttempts",
@@ -97,7 +99,13 @@ data class Summary(
             val records = all.drop(startIndex + 1)
             val schedule = Schedule(start.long("startMs"), start.long("intervalMs"))
             val stop = records.firstOrNull { it.event == "stop" }
-            val end = endMs ?: stop?.long("time") ?: records.maxOfOrNull { it.long("time") } ?: schedule.startMs
+            val recordedEnd = endMs ?: stop?.long("time") ?: records.maxOfOrNull { it.long("time") } ?: schedule.startMs
+            // Plugging the phone in to collect can release a deferred attempt before the stop
+            // record. The run ends at the slot of the first such trailing attempt.
+            val ordered = records.filter { it.event == "attempt" && it.long("time") < recordedEnd }
+            val lastUnplugged = ordered.indexOfLast { !it.bool("plugged") }
+            val trailingPlugged = if (lastUnplugged >= 0) ordered.drop(lastUnplugged + 1) else emptyList()
+            val end = trailingPlugged.firstOrNull()?.let { schedule.plannedAt(it.long("slot")) }?.coerceAtMost(recordedEnd) ?: recordedEnd
             val inRun = records.filter { it.long("time") < end }
 
             val attempts = inRun.filter { it.event == "attempt" }
@@ -116,7 +124,12 @@ data class Summary(
             val longestGap = points.zipWithNext { a, b -> b - a }.max()
 
             val boots = inRun.filter { it.event == "boot" }.map { it.long("time") }
-            val recoveries = boots.map { boot -> successTimes.firstOrNull { it > boot }?.minus(boot) }
+            // Each reboot needs its own successful fetch before the next reboot or the run end.
+            val recoveries = boots.mapIndexed { index, boot ->
+                val until = boots.getOrNull(index + 1) ?: end
+                successTimes.firstOrNull { it > boot && it < until }?.minus(boot)
+            }
+            val failures = inRun.filter { it.event == "failure" }.groupingBy { it.string("kind") }.eachCount()
             val resumed = boots.isNotEmpty() && recoveries.all { it != null }
 
             val levels = attempts.map { it.long("battery").toInt() }
@@ -137,6 +150,7 @@ data class Summary(
                 if (boots.isEmpty()) add("no reboot in the run")
                 if (!resumed && boots.isNotEmpty()) add("fetching did not resume after a reboot")
                 if (plugged > 0) add("$plugged attempts while plugged in: Doze and battery figures are not valid")
+                if (failures.isNotEmpty()) add("strategy failures logged: ${failures.keys.sorted()}")
             }
 
             return Summary(
@@ -144,13 +158,14 @@ data class Summary(
                 startMs = schedule.startMs,
                 endMs = end,
                 stopped = stop != null,
+                pluggedCutoff = trailingPlugged.isNotEmpty(),
                 slots = slots,
                 onTimeSlots = onTime,
                 missingSlots = missing,
                 duplicateAttempts = attempts.size - firstAttempts.size,
                 successes = successTimes.size,
                 resultKinds = results.groupingBy { it.string("kind") }.eachCount(),
-                failureKinds = inRun.filter { it.event == "failure" }.groupingBy { it.string("kind") }.eachCount(),
+                failureKinds = failures,
                 longestGapMs = longestGap,
                 reboots = boots.size,
                 rebootsResumed = resumed,

@@ -14,7 +14,8 @@ import android.widget.TextView
 class ControlActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handle(intent)
+        // A recreated activity gets its first intent again; running it twice would restart the run.
+        if (savedInstanceState == null) handle(intent) else show("status")
     }
 
     // A second `am start` while this activity is on top arrives here, not in onCreate.
@@ -57,6 +58,10 @@ class ControlActivity : Activity() {
         } catch (invalid: IllegalArgumentException) {
             "error: ${invalid.message}"
         }
+        show(message)
+    }
+
+    private fun show(message: String) {
         val run = RunStore.load(this)
         setContentView(
             TextView(this).apply {

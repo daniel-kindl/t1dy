@@ -30,26 +30,44 @@ object Runs {
     /** Called at start and after a reboot: brings the strategy up and schedules the next slot. */
     fun resume(context: Context, config: RunConfig) {
         if (config.strategy == Strategy.FOREGROUND_SERVICE) {
-            context.startForegroundService(Intent(context, LoopService::class.java))
+            try {
+                context.startForegroundService(Intent(context, LoopService::class.java))
+            } catch (refused: IllegalStateException) {
+                // For example ForegroundServiceStartNotAllowedException at boot. The record needs the
+                // kind, and the alarm chain still runs, so the summary marks the strategy as not valid.
+                RunLog.attempts(context).append(Records.failure(System.currentTimeMillis(), "fgs_start_${refused.javaClass.simpleName}"))
+            }
         }
         scheduleNext(context, config, config.lastSlot)
     }
 
-    fun stop(context: Context, log: Boolean = true) {
+    /** Cancels the pending wake of every strategy. */
+    internal fun cancelScheduled(context: Context) {
         WorkManager.getInstance(context).cancelAllWorkByTag(WORK_TAG)
         context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context, 0, 0))
+    }
+
+    fun stop(context: Context, log: Boolean = true) {
+        cancelScheduled(context)
         context.stopService(Intent(context, LoopService::class.java))
         RunStore.clear(context)
         if (log) RunLog.attempts(context).append(Records.stop(System.currentTimeMillis()))
     }
 
-    /** One attempt for [slot] of run [runId]: log it, schedule the next slot, then fetch. */
+    /**
+     * One attempt for [slot] of run [runId]: schedule the next slot, claim this one, log it, then
+     * fetch. The successor is scheduled before the claim, and again on a repeated wake of a
+     * claimed slot, so a process death at any point cannot end the chain. Scheduling the same
+     * successor twice replaces it (alarms) or keeps the pending request (WorkManager).
+     */
     fun attempt(context: Context, runId: Long, slot: Long) {
+        val current = RunStore.load(context) ?: return
+        if (runId != current.runId) return
+        scheduleNext(context, current, maxOf(slot, current.lastSlot))
         val config = RunStore.claim(context, runId, slot) ?: return
         val log = RunLog.attempts(context)
         val started = System.currentTimeMillis()
         log.append(Records.attempt(slot, config.schedule.plannedAt(slot), started, Device.state(context)))
-        scheduleNext(context, config, slot)
         val kind = try {
             Source.of(config).fetch()
         } catch (unexpected: RuntimeException) {

@@ -24,14 +24,7 @@ object Alerts {
     private const val NOTIFICATION_ID = 10
     private const val PREFS = "alert"
 
-    /** Minutes from the scenario start; the escalated step is the last one of a critical scenario. */
-    val scenarios = mapOf(
-        "low" to listOf(0L),
-        "urgent_low" to listOf(0L, 5L, 10L),
-        "stale" to listOf(20L, 35L, 50L),
-    )
-
-    private fun escalated(scenario: String, step: Int) = scenario != "low" && step == scenarios.getValue(scenario).lastIndex
+    private val scenarios = AlertPlan.steps
 
     fun start(context: Context, scenario: String, minuteMs: Long) {
         require(scenario in scenarios) { "unknown scenario $scenario" }
@@ -53,7 +46,7 @@ object Alerts {
         if (prefs.getBoolean("acked", false)) return
         val steps = scenarios.getValue(scenario)
         val planned = prefs.getLong("startMs", 0) + steps[step] * prefs.getLong("minuteMs", 0)
-        val escalate = escalated(scenario, step)
+        val escalate = AlertPlan.escalated(scenario, step)
         post(context, scenario, step, escalate)
         RunLog.alerts(context).append(AlertRecords.step(scenario, step, planned, System.currentTimeMillis(), escalate, state(context)))
         if (step < steps.lastIndex) schedule(context, step + 1)

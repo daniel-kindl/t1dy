@@ -27,4 +27,23 @@ class AlertSummaryTest {
             AlertSummary.render(records),
         )
     }
+
+    @Test
+    fun `reports failures and the steps that never came`() {
+        val records = listOf(
+            AlertRecords.start("stale", 1_000, 60_000),
+            AlertRecords.step("stale", 0, 1_201_000, 1_201_500, false, state),
+            Records.failure(1_201_600, "exact_alarm_denied"),
+        )
+        assertEquals(
+            """
+            |failures: {exact_alarm_denied=1}
+            |scenario stale, minute 60000 ms
+            |  step 0: late 500 ms, escalated false, interruption filter 2, policy access false, channel bypasses DND false, full-screen intent true, alarm volume 6
+            |  missing steps: [1, 2]
+            |
+            """.trimMargin(),
+            AlertSummary.render(records),
+        )
+    }
 }
