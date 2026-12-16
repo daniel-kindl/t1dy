@@ -19,8 +19,8 @@ and verdicts.
 - **Bounded Share load.** A live Share probe sends one latest-reading request
   every 5 minutes, plus only the gap and reference requests of its criteria.
   It never retries in a tight loop, so the owner's account is not locked.
-- **Share prerequisite.** Share must be on in the G7 app with at least one
-  follower before a live run. The owner confirms this.
+- **Share prerequisite.** Share must be on in the G7 app before a live run.
+  A follower is not needed: the smoke test passed without one (2026-12-16).
 - **Runs without a device.** Each prototype has a fake mode that builds and
   runs without a physical device or a Share account (C-002).
 - **Frozen after the verdict.** When its record has a reviewed verdict, a
@@ -59,6 +59,7 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
   Wear emulator. It builds both apps, installs and launches each, and fails
   unless each activity is in front.
 - Script tests (no device): `scripts/resumed.test.sh`
+- Share probe (P1): a standalone JVM build in [share-probe/](share-probe/README.md).
 
 ## Devices
 

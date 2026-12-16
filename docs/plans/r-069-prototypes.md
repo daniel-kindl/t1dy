@@ -195,6 +195,12 @@ Needs OK: deploy and run the probe as a container or service on tangolab
 (owner chose tangolab on 2026-12-16; confirm the exact deploy before it
 starts). Owner confirms Share and a follower are on.
 Done when: record P1 has measurements, limitations and a verdict.
+Note (2026-12-16): the owner OK'd the deploy as a systemd user unit of the
+user `agent` on tangolab (JDK 21 from mise, login files mode 600, deleted
+after the run, no restart after an authentication stop). The owner has no
+Share follower. The live smoke test passed without one on 2026-12-16 from
+this PC (OUS host): login ok, latest reading 177 s old, 24-hour backfill 287
+samples. So Share works from Czechia without a follower.
 
 ### 4. P2 Android background behavior
 
