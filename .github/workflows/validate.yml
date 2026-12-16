@@ -63,7 +63,7 @@ jobs:
 
       # Both binaries are fixed by version and SHA-256, so the result does not
       # depend on the shellcheck of the runner image.
-      - name: Check the workflows with actionlint and shellcheck
+      - name: Check the workflows and shell scripts with actionlint and shellcheck
         if: ${{ !cancelled() }}
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -81,6 +81,11 @@ jobs:
           echo "$ACTIONLINT_SHA256  $ARCHIVE" | sha256sum --check --strict
           tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -no-color -shellcheck="$RUNNER_TEMP/shellcheck"
+          "$RUNNER_TEMP/shellcheck" -x prototypes/scripts/*.sh
+
+      - name: Run the tests of the prototype scripts
+        if: ${{ !cancelled() }}
+        run: prototypes/scripts/resumed.test.sh
 
       # The secret scan reads each commit of the repository history.
       # The binary is fixed by version and SHA-256.

@@ -58,6 +58,7 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
   `scripts/smoke.sh R92W60RZV4B emulator-5554` with the A14 over USB and the
   Wear emulator. It builds both apps, installs and launches each, and fails
   unless each activity is in front.
+- Script tests (no device): `scripts/resumed.test.sh`
 
 ## Devices
 
