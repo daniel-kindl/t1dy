@@ -12,6 +12,8 @@ fi
 phone="$1"
 wear="$2"
 adb="${ANDROID_HOME:?set ANDROID_HOME}/platform-tools/adb"
+# shellcheck source=prototypes/scripts/resumed.sh
+source "$(dirname "$0")/resumed.sh"
 
 ./gradlew --no-daemon --quiet :hello-phone:assembleDebug :hello-wear:assembleDebug
 
@@ -25,8 +27,19 @@ check() {
     echo "$result" >&2
     exit 1
   fi
-  if ! grep -q "ResumedActivity.*${component%%/*}" <<<"$("$adb" -s "$serial" shell dumpsys activity activities)"; then
+  # A freshly booted emulator can still bring its home screen to the front
+  # after am start returns, so check up to 10 times, 1 s apart.
+  local activities
+  for _ in {1..10}; do
+    activities="$("$adb" -s "$serial" shell dumpsys activity activities | tr -d '\r')"
+    if is_resumed "$component" <<<"$activities"; then
+      break
+    fi
+    sleep 1
+  done
+  if ! is_resumed "$component" <<<"$activities"; then
     echo "FAIL: $component is not the resumed activity on $serial" >&2
+    grep ResumedActivity <<<"$activities" >&2 || true
     exit 1
   fi
   echo "ok: $component runs on $serial"
