@@ -170,7 +170,8 @@ and the A14 connects.
 Note (2026-12-16): the A14 runs Android 15, so no OS update is needed. The PC
 has 16 GB of RAM, so only one emulator runs at a time and the A14 is the phone
 for watch pairing. The pairing itself needs the owner's Google account on the
-A14 and moves to increment 5.
+A14 and moves to increment 5. Wireless ADB to the A14 works (checked
+2026-12-16, `adb devices` lists it over USB and Wi-Fi).
 
 ### 3. P1 Share probe
 

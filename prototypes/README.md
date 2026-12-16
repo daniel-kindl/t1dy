@@ -62,9 +62,16 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
 
 ## Devices
 
-- Galaxy A14 5G (`SM-A146P`), Android 15 (API 35), serial `R92W60RZV4B`,
-  connected over USB.
+- Galaxy A14 5G (`SM-A146P`), Android 15 (API 35), serial `R92W60RZV4B`.
+  USB works. Wireless ADB, after one USB connection (the mode resets on
+  reboot):
+
+  ```bash
+  adb -s R92W60RZV4B tcpip 5555
+  adb connect <a14-wifi-ip>:5555   # ip: adb shell ip -f inet addr show wlan0
+  ```
+
+  Then use `<a14-wifi-ip>:5555` as the phone serial.
 - Watch pairing: the Wear emulator pairs with the A14 through the Wear OS app
   on the A14, signed in with the owner's Google account. This is a one-time
   step that only the owner can do; increment 5 needs it.
-
