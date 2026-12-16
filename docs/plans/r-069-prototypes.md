@@ -263,6 +263,10 @@ Verification: tests pass; the summary reproduces the record figures.
 Needs OK: none.
 Done when: record P3 has measurements, limitations, the physical-watch gap
 and a verdict.
+Note (2026-12-16): the owner chose to start increment 5 only after all P2
+runs end (about 26 December). P3 pairs the Wear emulator with the A14, which
+must stay unplugged and unused during each P2 run, and two emulators at once
+exceed the 16 GB of the development PC.
 
 ### 6. P4 Update distribution
 
