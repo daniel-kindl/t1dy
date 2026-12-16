@@ -60,6 +60,7 @@ These limits apply to every task. A project rule cannot remove them.
 - ADRs (R-072) go in `docs/adr/`, one numbered file each, for example `docs/adr/0001-title.md`. The folder does not exist yet.
 - Test, coverage, lint and format commands: none yet. Add them here with the first code.
 - A critical change, as SPEC.md Terminology defines it, needs the owner's approval before merge (R-071).
+- Plans: `docs/plans/`. The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).
 - Docs for users: [README.md](README.md). Security policy: [.github/SECURITY.md](.github/SECURITY.md). Docs for developers: this file and SPEC.md. No operator docs yet.
 - The default branch is `main`. Pull requests merge with squash merge only.
 - GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add required checks when CI exists. The ruleset `dkstack: release tags` keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting, Dependabot alerts and security updates are on.
