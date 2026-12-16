@@ -58,11 +58,16 @@ These limits apply to every task. A project rule cannot remove them.
 - Approval does not authorize implementation. Work starts only on the owner's instruction, planned first with `dk-plan`. The first increments are the disposable prototypes of R-069.
 - The supporting documents in SPEC.md section 6 (`ARCHITECTURE.md`, `UX.md`, `SECURITY.md`, `TESTING.md`, `DELIVERY.md`) are planned and not written. None may override SPEC.md.
 - ADRs (R-072) go in `docs/adr/`, one numbered file each, for example `docs/adr/0001-title.md`. The folder does not exist yet.
-- Test, coverage, lint and format commands: none yet. Add them here with the first code.
+- Repository checks. CI runs them in `.github/workflows/validate.yml` (job `validate`) on each pull request and each push to `main`. Run them from the repository root with the tools of `.mise.toml`:
+  - Script tests: `node --test scripts/`
+  - Markdown links: `node scripts/check-links.mjs`
+  - Spec structure: `node ~/.agents/skills/dk-spec/scripts/check-spec.mjs SPEC.md` (CI fetches the same script at a fixed dkstack commit)
+  - Workflows and secrets: actionlint and gitleaks, at the versions in `validate.yml`
+- Product test, coverage, lint and format commands: none yet. Add them here with the first product code.
 - A critical change, as SPEC.md Terminology defines it, needs the owner's approval before merge (R-071).
 - Plans: `docs/plans/`. The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).
 - Docs for users: [README.md](README.md). Security policy: [.github/SECURITY.md](.github/SECURITY.md). Docs for developers: this file and SPEC.md. No operator docs yet.
 - The default branch is `main`. Pull requests merge with squash merge only.
-- GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add required checks when CI exists. The ruleset `dkstack: release tags` keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting, Dependabot alerts and security updates are on.
+- GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add the `validate` check as required when the owner adds a ruleset. The ruleset `dkstack: release tags` keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting, Dependabot alerts and security updates are on.
 - Dependabot (`.github/dependabot.yml`) updates GitHub Actions weekly. Add gradle, gomod and npm entries with the first manifests.
 - Project exception: the `main` rule in Hard limits follows the owner's decision of 2026-12-14 (homebase decision 0004) instead of the dkstack sample, which allows no direct push to `main`. The owner chose this on 2026-12-16.

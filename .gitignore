@@ -1,0 +1,29 @@
+# Raw prototype output can hold glucose readings. Only aggregate statistics
+# go into the repository (docs/evidence/prototypes/).
+prototypes/*/out/
+
+# Local secrets, for example a Share login or a signing key.
+.env
+.env.*
+*.secret
+*.keystore
+*.jks
+local.properties
+
+# Gradle, Kotlin and Android build output.
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+
+# Editors and operating systems.
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Node.js and Go.
+node_modules/
+dist/
+coverage/
