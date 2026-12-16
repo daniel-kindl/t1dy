@@ -227,6 +227,19 @@ Verification: tests pass; the summary reproduces the record figures.
 Needs OK: none beyond the device runs.
 Done when: record P2 has per-strategy measurements, limitations and a
 verdict.
+Note (2026-12-16): owner answers. The A14 is a spare phone: it may run
+unplugged, idle and unused for each 72-hour run. The schedule runs use the
+fake source now (an HTTP GET to a content-free endpoint, so the fetch crosses
+the network); the Share client is added after the P1 run ends on 19 December,
+so the Share account never has two pollers. The alert check may run at any
+time. Facts found: the A14 has no screen lock; the foreground service uses
+type `specialUse` (Android 15 caps `dataSync` at 6 hours a day and bars it
+from `BOOT_COMPLETED`); WorkManager periodic work has a 15-minute floor, so
+the WorkManager strategy chains one-time requests. Order of the runs:
+`ALARM_CLOCK`, `FOREGROUND_SERVICE`, `WORK_MANAGER`, without a battery
+optimization exemption (Android default); a strategy that fails is rerun
+with the exemption only if the owner asks. The Share phase is one 72-hour
+run of the best strategy, not three.
 
 ### 5. P3 Watch sync
 
