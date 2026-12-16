@@ -53,3 +53,21 @@ test("a reference-style definition to an existing file or a web page passes", ()
   const root = fixture({ "a.md": "[d][doc] [w][web]\n\n[doc]: b.md \"B\"\n[web]: https://example.com\n", "b.md": "# B\n" });
   assert.deepEqual(findBrokenLinks(root, ["a.md", "b.md"]), []);
 });
+
+test("a link with a single-quoted or parenthesized title is checked", () => {
+  const root = fixture({ "a.md": "[x](missing.md 'T')\n[y](gone.md (T))\n" });
+  assert.deepEqual(findBrokenLinks(root, ["a.md"]), [
+    { file: "a.md", line: 1, target: "missing.md" },
+    { file: "a.md", line: 2, target: "gone.md" },
+  ]);
+});
+
+test("a link in angle brackets is resolved without the brackets", () => {
+  const root = fixture({ "a.md": "[s](<SPEC.md>)\n[t](<my file.md>)\n", "SPEC.md": "# S\n", "my file.md": "# M\n" });
+  assert.deepEqual(findBrokenLinks(root, ["a.md", "SPEC.md", "my file.md"]), []);
+});
+
+test("a reference definition with its destination on the next line is checked", () => {
+  const root = fixture({ "a.md": "[d][doc]\n\n[doc]:\n  missing.md\n" });
+  assert.deepEqual(findBrokenLinks(root, ["a.md"]), [{ file: "a.md", line: 4, target: "missing.md" }]);
+});

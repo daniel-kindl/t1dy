@@ -7,26 +7,45 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const LINK = /\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
-// A reference-style definition, for example `[doc]: docs/a.md "Title"`.
-const DEFINITION = /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/;
+// An inline link: [text](destination "title"). The destination can be in
+// angle brackets; the title can use double quotes, single quotes or parentheses.
+const LINK = /\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
+// A reference definition: [label]: destination "title". The destination can be
+// on the next line.
+const DEFINITION = /^ {0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)?/;
+
+function unwrap(target) {
+  return target.startsWith("<") && target.endsWith(">") ? target.slice(1, -1) : target;
+}
 
 export function findBrokenLinks(root, files) {
   const broken = [];
   for (const file of files) {
     const lines = readFileSync(join(root, file), "utf8").split("\n");
     let inFence = false;
+    let pendingDefinition = false;
     lines.forEach((text, index) => {
       if (/^\s*(```|~~~)/.test(text)) {
         inFence = !inFence;
+        pendingDefinition = false;
         return;
       }
       if (inFence) return;
       const withoutCode = text.replace(/`[^`]*`/g, "");
+      const targets = [];
+      if (pendingDefinition) {
+        const next = withoutCode.trim().match(/^(<[^>]*>|\S+)/);
+        if (next) targets.push(next[1]);
+        pendingDefinition = false;
+      }
       const definition = withoutCode.match(DEFINITION);
-      const targets = [...withoutCode.matchAll(LINK)].map((match) => match[1]);
-      if (definition) targets.push(definition[1]);
-      for (const target of targets) {
+      if (definition) {
+        if (definition[1]) targets.push(definition[1]);
+        else pendingDefinition = true;
+      }
+      for (const match of withoutCode.matchAll(LINK)) targets.push(match[1]);
+      for (const raw of targets) {
+        const target = unwrap(raw);
         if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#")) continue;
         const path = decodeURIComponent(target.split(/[?#]/)[0]);
         const resolved = path.startsWith("/") ? join(root, path) : resolve(root, dirname(file), path);
