@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "t1dy-prototypes"
 
-include(":hello-phone", ":hello-wear")
+include(":hello-phone", ":hello-wear", ":background:core", ":background:app")

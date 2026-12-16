@@ -60,6 +60,8 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
   unless each activity is in front.
 - Script tests (no device): `scripts/resumed.test.sh`
 - Share probe (P1): a standalone JVM build in [share-probe/](share-probe/README.md).
+- Background (P2): [background/](background/README.md), run with
+  `scripts/background-start.sh` and `scripts/background-collect.sh`.
 
 ## Devices
 
@@ -73,6 +75,9 @@ Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
   ```
 
   Then use `<a14-wifi-ip>:5555` as the phone serial.
+  The A14 is a spare phone with no screen lock: `BOOT_COMPLETED` arrives
+  without an unlock. The owner allows any use of it for the prototypes,
+  including alarms in Do Not Disturb at any time (2026-12-16).
 - Watch pairing: the Wear emulator pairs with the A14 through the Wear OS app
   on the A14, signed in with the owner's Google account. This is a one-time
   step that only the owner can do; increment 5 needs it.
