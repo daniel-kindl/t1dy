@@ -23,7 +23,14 @@ build/
 *.iml
 .DS_Store
 
-# Node.js and Go.
+# Node.js.
 node_modules/
 dist/
 coverage/
+
+# Go binaries, test binaries and coverage profiles.
+bin/
+*.exe
+*.test
+*.out
+coverage.out

@@ -62,7 +62,7 @@ These limits apply to every task. A project rule cannot remove them.
   - Script tests: `node --test scripts/`
   - Markdown links: `node scripts/check-links.mjs`
   - Spec structure: `node ~/.agents/skills/dk-spec/scripts/check-spec.mjs SPEC.md` (CI fetches the same script at a fixed dkstack commit)
-  - Workflows and secrets: actionlint and gitleaks, at the versions in `validate.yml`
+  - Workflows and secrets: actionlint with ShellCheck, and gitleaks, at the versions in `validate.yml`
 - Product test, coverage, lint and format commands: none yet. Add them here with the first product code.
 - A critical change, as SPEC.md Terminology defines it, needs the owner's approval before merge (R-071).
 - Plans: `docs/plans/`. The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).

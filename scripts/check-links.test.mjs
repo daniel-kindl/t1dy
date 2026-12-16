@@ -43,3 +43,13 @@ test("a link with a title is resolved without the title", () => {
   const root = fixture({ "a.md": '[b](b.md "B file")\n', "b.md": "# B\n" });
   assert.deepEqual(findBrokenLinks(root, ["a.md", "b.md"]), []);
 });
+
+test("a reference-style link to a missing file fails at its definition", () => {
+  const root = fixture({ "a.md": "See [the doc][doc].\n\n[doc]: missing.md\n" });
+  assert.deepEqual(findBrokenLinks(root, ["a.md"]), [{ file: "a.md", line: 3, target: "missing.md" }]);
+});
+
+test("a reference-style definition to an existing file or a web page passes", () => {
+  const root = fixture({ "a.md": "[d][doc] [w][web]\n\n[doc]: b.md \"B\"\n[web]: https://example.com\n", "b.md": "# B\n" });
+  assert.deepEqual(findBrokenLinks(root, ["a.md", "b.md"]), []);
+});

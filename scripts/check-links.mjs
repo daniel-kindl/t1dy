@@ -8,6 +8,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LINK = /\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g;
+// A reference-style definition, for example `[doc]: docs/a.md "Title"`.
+const DEFINITION = /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]+)>?/;
 
 export function findBrokenLinks(root, files) {
   const broken = [];
@@ -21,8 +23,10 @@ export function findBrokenLinks(root, files) {
       }
       if (inFence) return;
       const withoutCode = text.replace(/`[^`]*`/g, "");
-      for (const match of withoutCode.matchAll(LINK)) {
-        const target = match[1];
+      const definition = withoutCode.match(DEFINITION);
+      const targets = [...withoutCode.matchAll(LINK)].map((match) => match[1]);
+      if (definition) targets.push(definition[1]);
+      for (const target of targets) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#")) continue;
         const path = decodeURIComponent(target.split(/[?#]/)[0]);
         const resolved = path.startsWith("/") ? join(root, path) : resolve(root, dirname(file), path);
