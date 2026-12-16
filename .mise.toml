@@ -1,0 +1,4 @@
+# JDK for the Gradle and Android builds. Node.js runs the repository scripts.
+[tools]
+java = "temurin-21"
+node = "26"

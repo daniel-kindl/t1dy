@@ -1,0 +1,97 @@
+name: validate
+
+# Runs the repository checks: the script tests, the Markdown links, the
+# specification structure, the workflows and a secret scan of the history.
+# The job name "validate" is meant to become the required check of main.
+# This workflow does not tag, release or publish.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its old run. Each commit on main gets a
+# full run.
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The secret scan reads each commit, so it needs the history.
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        id: node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      # Each check runs when an earlier check fails, so one run shows all failures.
+
+      - name: Run the tests of the repository scripts
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: node --test scripts/
+
+      - name: Check the relative links in the Markdown files
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: node scripts/check-links.mjs
+
+      # The dk-spec structure check, fixed to one dkstack commit by SHA-256.
+      # A pass checks only the structure, not the readiness of the content.
+      - name: Check the structure of SPEC.md
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        env:
+          DKSTACK_COMMIT: a62c2b93c47b0539c6422079b270e3338d3a5438
+          CHECK_SPEC_SHA256: c2159647dd6edbc7e8ff52f1481d70835ebb1da9526050aa4c37efb1d2c22166
+        run: |
+          SCRIPT="$RUNNER_TEMP/check-spec.mjs"
+          curl -fsSL -o "$SCRIPT" "https://raw.githubusercontent.com/daniel-kindl/dkstack/${DKSTACK_COMMIT}/skills/dk-spec/scripts/check-spec.mjs"
+          echo "$CHECK_SPEC_SHA256  $SCRIPT" | sha256sum --check --strict
+          node "$SCRIPT" SPEC.md
+
+      # Both binaries are fixed by version and SHA-256, so the result does not
+      # depend on the shellcheck of the runner image.
+      - name: Check the workflows with actionlint and shellcheck
+        if: ${{ !cancelled() }}
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          SHELLCHECK_VERSION: 0.11.0
+          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+        run: |
+          SHELLCHECK_ARCHIVE="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL -o "$SHELLCHECK_ARCHIVE" "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  $SHELLCHECK_ARCHIVE" | sha256sum --check --strict
+          tar -xJf "$SHELLCHECK_ARCHIVE" -C "$RUNNER_TEMP" --strip-components=1 "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+          "$RUNNER_TEMP/shellcheck" --version
+          ARCHIVE="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -fsSL -o "$ARCHIVE" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $ARCHIVE" | sha256sum --check --strict
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -no-color -shellcheck="$RUNNER_TEMP/shellcheck"
+
+      # The secret scan reads each commit of the repository history.
+      # The binary is fixed by version and SHA-256.
+      - name: Scan the repository history for secrets
+        if: ${{ !cancelled() }}
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          ARCHIVE="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL -o "$ARCHIVE" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $ARCHIVE" | sha256sum --check --strict
+          tar -xzf "$ARCHIVE" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .

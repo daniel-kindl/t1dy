@@ -43,8 +43,8 @@ verdicts also settle the provisional Q1 values and part of Q3.
   production slices are rebuilt under R-068 with full quality gates.
 - The companion server, dashboard, analysis and Health Connect.
 - Publishing a release or pushing a release tag (hard limit).
-- CI for the prototypes. They build and test locally with the commands in
-  their README files.
+- CI for the prototype builds. They build and test locally with the commands
+  in their README files. Increment 0 adds CI for the repository checks only.
 
 ## Risks and open questions
 
@@ -79,9 +79,35 @@ verdicts also settle the provisional Q1 values and part of Q3.
 
 ## Increments
 
-### 1. Evidence frame and verdict criteria
+### 0. Repository foundation
 
 Depends on: none
+Evidence first: unit tests of the Markdown link checker fail before the
+checker exists. Each CI check is shown to fail on a seeded bad input: a broken
+link, a broken workflow, a fake token in a commit, and a SPEC.md with a broken
+requirement ID.
+Work:
+- `.gitignore` for prototype raw output (`prototypes/*/out/`), local secret
+  files, and Gradle, Android, editor, Node.js and Go output.
+- `.mise.toml`: JDK 21 (Temurin) for the Gradle builds and Node.js 26 for the
+  repository scripts.
+- `scripts/check-links.mjs` and its tests: each relative link in the tracked
+  Markdown files resolves.
+- `.github/workflows/validate.yml`, job `validate`, on each pull request and
+  each push to `main`: the script tests, the link check, the dk-spec structure
+  check of SPEC.md (fixed to one dkstack commit by SHA-256), actionlint with
+  shellcheck, and a gitleaks scan of the whole history. Tool binaries are
+  fixed by version and SHA-256.
+- AGENTS.md Project facts: the local commands of these checks.
+Verification: each check passes on the branch, locally and in CI, and fails
+on its seeded bad input.
+Needs OK: none for the files. Making `validate` a required check of `main`
+needs a ruleset, which the owner deferred on 2026-12-16.
+Done when: the pull request is merged and `validate` passes on `main`.
+
+### 1. Evidence frame and verdict criteria
+
+Depends on: 0
 Evidence first: this increment is the oracle. It fixes the questions,
 measurements and verdict thresholds before any prototype runs.
 Work:
