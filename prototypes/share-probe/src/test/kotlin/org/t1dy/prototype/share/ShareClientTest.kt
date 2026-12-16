@@ -159,4 +159,12 @@ class ShareClientTest {
         assertEquals("other", failure.code)
         listOf("synthetic-user", ACCOUNT).forEach { assertFalse(it in failure.message.orEmpty(), it) }
     }
+
+    @Test
+    fun `a 429 with a session code is a rate limit, not an expired session`() {
+        listOf("SessionNotValid", "SessionIdNotFound").forEach { code ->
+            val limited = HttpResponse(429, """{"Code":"$code","Message":"synthetic"}""")
+            assertEquals(FailureKind.RATE_LIMITED, kindOf(*loggedIn, limited) { it.login(); it.readings(10, 1) }, code)
+        }
+    }
 }

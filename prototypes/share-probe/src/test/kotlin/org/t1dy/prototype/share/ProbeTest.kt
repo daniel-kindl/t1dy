@@ -172,12 +172,14 @@ class ProbeTest {
         val share = share()
         val wake = START.plus(Duration.ofHours(1))
         var jumped = false
+        // The host sleeps for 20 minutes right after the poll at the wake time.
         val probe = probe(Transport { endpoint, query, body ->
+            val response = share.post(endpoint, query, body)
             if (!jumped && clock.now() == wake) {
                 jumped = true
                 clock.current = wake.plus(Duration.ofMinutes(20))
             }
-            share.post(endpoint, query, body)
+            response
         })
         assertEquals(0, probe.run())
         val sent = reads(share).map { it.first }.filter { it < plan.pauseStart }
@@ -239,6 +241,42 @@ class ProbeTest {
         assertEquals(0, probe(share()).run())
         assertEquals(1, events("owner_fixed").size)
         assertEquals(1, Summary.of(log.read()).manualRenewals)
+    }
+
+    @Test
+    fun `a crash between an account failure and the stop event still blocks a restart`() {
+        val share = share()
+        runCatching {
+            probe(Transport { endpoint, query, body ->
+                if (endpoint == ShareClient.AUTHENTICATE) {
+                    share.requests += clock.now() to endpoint
+                    HttpResponse(500, """{"Code":"SSO_AuthenticateMaxAttemptsExceeded"}""")
+                } else {
+                    share.post(endpoint, query, body)
+                }
+            }).run()
+        }
+        // Cut the log back to the logged failure, as a crash before the stop event would leave it.
+        val kept = Files.readAllLines(log.file).takeWhile { "\"stop\"" !in it }
+        Files.write(log.file, kept)
+        val after = share()
+        assertEquals(Probe.EXIT_OWNER, probe(after).run())
+        assertTrue(after.requests.isEmpty())
+    }
+
+    @Test
+    fun `a failed login at the gap request skips the poll of that slot`() {
+        val share = share(lifetime = Duration.ofHours(1))
+        val probe = probe(Transport { endpoint, query, body ->
+            if (endpoint == ShareClient.LOGIN && clock.now() == plan.pauseEnd) {
+                share.requests += clock.now() to endpoint
+                throw IOException("synthetic")
+            }
+            share.post(endpoint, query, body)
+        })
+        assertEquals(0, probe.run())
+        assertEquals(1, share.requests.count { it.first == plan.pauseEnd && it.second == ShareClient.LOGIN })
+        assertTrue(requests("poll").none { it.instant("at") == plan.pauseEnd })
     }
 
     private companion object {

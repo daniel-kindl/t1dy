@@ -105,8 +105,9 @@ class ShareClient(private val transport: Transport, private val credentials: Cre
         }
         if (response.status !in HTTP_OK_RANGE) {
             val failure = classify(response)
-            // An account code wins over the status, so a lockout is never retried as a rate limit.
-            throw if (failure.kind == FailureKind.SERVER && response.status == HTTP_TOO_MANY_REQUESTS) {
+            // An account code wins over the status, so a lockout is never retried as a rate
+            // limit. Any other 429 is a rate limit, so it never triggers a renewal.
+            throw if (!failure.kind.needsOwner && response.status == HTTP_TOO_MANY_REQUESTS) {
                 ShareException(FailureKind.RATE_LIMITED, response.status, failure.code)
             } else {
                 failure

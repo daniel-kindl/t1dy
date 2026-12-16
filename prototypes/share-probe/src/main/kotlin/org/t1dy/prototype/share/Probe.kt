@@ -52,7 +52,9 @@ class Probe(
      */
     fun run(ownerFixed: Boolean = false): Int {
         val history = log.read()
-        val stopped = history.lastOrNull { it.type == "stop" || it.type == "owner_fixed" }?.type == "stop"
+        // A logged account failure is a stop even when a crash came before the stop event.
+        val stopped = history.lastOrNull { it.type == "stop" || it.type == "owner_fixed" || it.isOwnerFailure }
+            ?.let { it.type != "owner_fixed" } == true
         if (stopped && !ownerFixed) return EXIT_OWNER
         if (stopped) log.append(event("owner_fixed") {})
         val plan = history.firstOrNull { it.type == "run" }?.let(::planOf) ?: requestedPlan.also { log.append(runEvent(it)) }
@@ -74,12 +76,13 @@ class Probe(
                 if (clock.now() > slot.plus(GRACE)) continue
                 clock.sleepUntil(slot)
                 if (clock.now() > slot.plus(GRACE)) continue
+                lastAttempt = clock.now()
                 if (!gapDone && slot >= plan.pauseEnd) {
-                    read("gap", plan.gapMinutes(clock.now()), ShareClient.MAX_COUNT)
                     gapDone = true
+                    // A failed login skips the rest of the slot: one login per slot.
+                    if (!read("gap", plan.gapMinutes(clock.now()), ShareClient.MAX_COUNT)) continue
                 }
                 read("poll", RunPlan.POLL_MINUTES, RunPlan.POLL_MAX_COUNT)
-                lastAttempt = clock.now()
             }
             if (attempts.none { it.string("request") == "reference" }) reference(plan)
             log.append(event("end") {})
@@ -124,14 +127,17 @@ class Probe(
         return true
     }
 
-    private fun read(request: String, minutes: Int, maxCount: Int) {
+    /** Sends one read. False when a login failed, so the rest of the slot is skipped. */
+    private fun read(request: String, minutes: Int, maxCount: Int): Boolean {
         log.append(event("attempt") { put("request", request) })
-        if (!ensureSession(request)) return
+        if (!ensureSession(request)) return false
         if (attempt(request, minutes, maxCount) == FailureKind.SESSION_EXPIRED) {
             // One renewal and one repeat of the same read: the poll of this slot.
             client.invalidateSession()
-            if (ensureSession(request)) attempt(request, minutes, maxCount)
+            if (!ensureSession(request)) return false
+            attempt(request, minutes, maxCount)
         }
+        return true
     }
 
     /** Sends one read and logs it. Returns the failure kind, or null on success. */
@@ -195,6 +201,9 @@ class Probe(
 }
 
 internal val JsonObject.type: String? get() = string("type")
+
+private val JsonObject.isOwnerFailure: Boolean
+    get() = type == "request" && string("failure")?.let { FailureKind.valueOf(it).needsOwner } == true
 
 internal fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
