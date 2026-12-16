@@ -3,12 +3,12 @@
 - Related area/domain: Personal glucose history and diabetes companion
 - Complexity: Very High (time-sensitive health data across intermittently connected devices)
 - Specification version: 0.5
-- Status: REVIEWED - AWAITING OWNER APPROVAL
+- Status: APPROVED
 - Author: Codex for Daniel Kindl, revised by Claude
 - Revision date: 2026-12-16
-- Approval reference: none
+- Approval reference: Daniel Kindl, session message 2026-12-16: "I approve SPEC.md v0.5 at commit 5b822dd"
 - Independent review: v0.5 READY FOR OWNER APPROVAL from Codex (gpt-6.3-astra), Gemini 4 Neon and Claude after two rounds.
-- Approved snapshot: none
+- Approved snapshot: commit 5b822dd
 - Supersedes: none
 - Revision reason: Record the owner's answers to Q9 and Q10.
 
@@ -60,7 +60,7 @@ Open questions: none
 
 Blockers: none
 
-Readiness notes: Provisional values (Q1, Q3) and assumption A-005 are tracked above and do not block readiness. Remaining step: owner approval of this revision. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
+Readiness notes: Provisional values (Q1, Q3) and assumption A-005 are tracked above and do not block readiness. The owner approved this revision. Approval does not authorize implementation. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
 
 ## 5. Requirements and constraints
 
@@ -284,4 +284,4 @@ Design inputs from the 16 December 2026 conversation and platform audit. Links a
 | 0.2 | DRAFT | Codex 2026-12-16 | D-006, 014, 028, 069 sequencing and feasibility clarification | not kept | changes requested (Codex, Gemini, Claude) | none |
 | 0.3 | BLOCKED on Q1–Q8 | Claude 2026-12-16 | Self-contained evidence methods; Q5–Q8 added; Q dependencies tagged; AC-002, 004, 011, 014, 016, 018, 019, 021–023, 025–027, 030–032, 036, 038, 041, 043, 046, 049, 052, 058, 060, 065, 067, 070, 073 tightened; critical term split | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
 | 0.4 | BLOCKED on Q9–Q10 | Claude 2026-12-16 | Owner answers to Q1–Q8 recorded; A-002, A-003 closed; A-005, Q9, Q10 added; AC-004, 006, 007, 011–013, 021–023, 030, 034, 035, 038, 046, 049, 055 updated; owner follow-up answers on repeats, ordering, conflicts, patterns, snapshots and versions; terminology for exclusion and quarantine | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
-| 0.5 | REVIEWED - AWAITING OWNER APPROVAL | Claude 2026-12-16 | Owner answers to Q9 and Q10 recorded; no open questions or blockers; Q2 mg/dL band rule for rounded values; AC-051, AC-058 updated; provisional changes update SPEC.md (C-003); README covers AC-056 and AC-058 | git history of SPEC.md | ready (Codex, Gemini, Claude) | pending |
+| 0.5 | APPROVED | Claude 2026-12-16 | Owner answers to Q9 and Q10 recorded; no open questions or blockers; Q2 mg/dL band rule for rounded values; AC-051, AC-058 updated; provisional changes update SPEC.md (C-003); README covers AC-056 and AC-058 | commit 5b822dd | ready (Codex, Gemini, Claude) | approved 2026-12-16 |
