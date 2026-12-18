@@ -7,6 +7,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
@@ -205,7 +206,7 @@ class ProbeTest {
     fun `a crash loop at login sends at most one login per slot`() {
         val share = share()
         repeat(3) {
-            runCatching {
+            assertFailsWith<Crash> {
                 probe(Transport { endpoint, query, body ->
                     if (endpoint == ShareClient.AUTHENTICATE) {
                         share.requests += clock.now() to endpoint
@@ -227,7 +228,7 @@ class ProbeTest {
             if (clock.now() >= plan.runEnd) throw Crash()
             share.post(endpoint, query, body)
         })
-        runCatching { crashing.run() }
+        assertFailsWith<Crash> { crashing.run() }
         clock.current = plan.runEnd.plus(Duration.ofHours(12))
         val sentBefore = share.requests.size
         assertEquals(0, probe(share).run())
@@ -237,7 +238,7 @@ class ProbeTest {
     @Test
     fun `the owner's confirmation survives a crash before the login`() {
         assertEquals(Probe.EXIT_OWNER, probe(share(), password = "wrong").run())
-        runCatching { probe(Transport { _, _, _ -> throw Crash() }).run(ownerFixed = true) }
+        assertFailsWith<Crash> { probe(Transport { _, _, _ -> throw Crash() }).run(ownerFixed = true) }
         assertEquals(0, probe(share()).run())
         assertEquals(1, events("owner_fixed").size)
         assertEquals(1, Summary.of(log.read()).manualRenewals)
@@ -246,16 +247,15 @@ class ProbeTest {
     @Test
     fun `a crash between an account failure and the stop event still blocks a restart`() {
         val share = share()
-        runCatching {
-            probe(Transport { endpoint, query, body ->
-                if (endpoint == ShareClient.AUTHENTICATE) {
-                    share.requests += clock.now() to endpoint
-                    HttpResponse(500, """{"Code":"SSO_AuthenticateMaxAttemptsExceeded"}""")
-                } else {
-                    share.post(endpoint, query, body)
-                }
-            }).run()
-        }
+        val exit = probe(Transport { endpoint, query, body ->
+            if (endpoint == ShareClient.AUTHENTICATE) {
+                share.requests += clock.now() to endpoint
+                HttpResponse(500, """{"Code":"SSO_AuthenticateMaxAttemptsExceeded"}""")
+            } else {
+                share.post(endpoint, query, body)
+            }
+        }).run()
+        assertEquals(Probe.EXIT_OWNER, exit)
         // Cut the log back to the logged failure, as a crash before the stop event would leave it.
         val kept = Files.readAllLines(log.file).takeWhile { "\"stop\"" !in it }
         Files.write(log.file, kept)
