@@ -23,13 +23,12 @@ updates:
         patterns:
           - "*"
 
-  # The disposable prototypes (prototypes/ and the standalone build
-  # prototypes/share-probe/): Gradle wrapper, plugins and libraries in
-  # gradle/libs.versions.toml. One grouped PR a week.
+  # The disposable prototypes: Gradle wrapper, plugins and libraries in
+  # prototypes/gradle/libs.versions.toml. One grouped PR a week. The standalone
+  # build prototypes/share-probe/ reads the same catalog and has no wrapper, so
+  # it is not listed: a second directory opened a duplicate PR for each update.
   - package-ecosystem: gradle
-    directories:
-      - /prototypes
-      - /prototypes/share-probe
+    directory: /prototypes
     schedule:
       interval: weekly
       day: monday
