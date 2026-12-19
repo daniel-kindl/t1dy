@@ -10,10 +10,10 @@ out=${2:-update/out/phone-$(date +%Y%m%d-%H%M%S)}
 export ANDROID_SERIAL=$serial
 pkg=org.t1dy.prototype.update
 port=8080
-mkdir -p "$out/apks"
-: >"$out/results.txt"
 # shellcheck source-path=SCRIPTDIR source=update-lib.sh
 source "$(dirname "$0")/update-lib.sh"
+mkdir -p "$out/apks"
+: >"$out/results.txt"
 
 keys
 for version in 1 2; do
@@ -48,9 +48,12 @@ events() { adb exec-out run-as "$pkg" cat files/out/update.jsonl 2>/dev/null || 
 since() { events | tail -n +"$(($1 + 1))"; }
 mark() { events | wc -l; }
 version() { grep -o 'versionCode=[0-9]*' <<<"$(adb shell dumpsys package "$pkg")" | head -1 | cut -d= -f2; }
-fingerprint() { # the data line of the newest status event
+fingerprint() { # the data line of a status event logged by this call, not an earlier one
+  local m
+  m=$(mark)
   ctl --es action status
-  events | grep '"event":"status"' | tail -1 | grep -o 'data [0-9]* rows sha256=[0-9a-f]*'
+  wait_event "$m" '"event":"status"' 15 || return 0
+  grep '"event":"status"' <<<"$(since "$m")" | tail -1 | grep -o 'data [0-9]* rows sha256=[0-9a-f]*' || true
 }
 wait_event() { # wait_event <mark> <pattern> [seconds]
   local deadline=$((SECONDS + ${3:-60}))

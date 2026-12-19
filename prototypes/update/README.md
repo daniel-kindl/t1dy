@@ -51,7 +51,8 @@ Run from the `prototypes/` folder, with `ANDROID_HOME` set.
 - Phone checks: `scripts/update-check.sh <serial> [out-dir]`. It builds version
   1 and 2, publishes the releases (valid, tampered, bad signature, other
   certificate, cut download), serves them on port 8080 through `adb reverse`,
-  and runs each check. It reinstalls the app. Results go to
+  and runs each check. It reinstalls the app. The out-dir must be inside
+  `update/out/` (git-ignored); the default is a new folder there. Results go to
   `<out-dir>/results.txt`, one `PASS` or `FAIL` line per check;
   `setup.txt` names the device, the commit and the dialogs seen.
 - Watch checks: `scripts/update-watch.sh <watch-serial> [out-dir]`, on the

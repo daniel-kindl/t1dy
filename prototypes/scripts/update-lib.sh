@@ -3,6 +3,15 @@
 # shellcheck disable=SC2154 # $out is set by the sourcing script.
 tools=update/tools/build/install/update-tools/bin/update-tools
 
+# Raw output, the throwaway keystore and its password must stay in the git-ignored update/out/.
+case "$(realpath -m "$out")" in
+  "$(realpath -m update/out)"/*) ;;
+  *)
+    echo "out-dir must be inside update/out/: $out" >&2
+    exit 2
+    ;;
+esac
+
 result() { # result PASS|FAIL <check> <detail>
   printf '%s\t%s\t%s\n' "$1" "$2" "$3" | tee -a "$out/results.txt"
 }
