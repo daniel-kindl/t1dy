@@ -2,6 +2,7 @@ package org.t1dy.prototype.update.tools
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
@@ -11,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Serves `<root>/<tag>/<asset>` like a GitHub Release: `/releases/download/<tag>/<asset>` answers
  * 302 to `/assets/<tag>/<asset>`, which serves the bytes with Range support, as the GitHub asset host
- * does. Faults for the checks: [cutOnce] drops the connection once per asset after that many bytes;
+ * does. Faults for the checks: [cutOnce] drops the connection once per asset, keyed `<tag>/<asset>` or `<asset>`, after that many bytes;
  * [ignoreRange] answers every request with the whole file.
  */
 class ReleaseServer(
@@ -19,11 +20,12 @@ class ReleaseServer(
     port: Int = 0,
     cutOnce: Map<String, Long> = emptyMap(),
     private val ignoreRange: Boolean = false,
+    private val log: (String) -> Unit = {},
 ) : AutoCloseable {
     /** One line per request: `GET <path> range=<header or ->`. */
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val pendingCuts = ConcurrentHashMap(cutOnce)
-    private val server = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0)
+    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0)
 
     init {
         server.createContext("/") { exchange -> exchange.use { handle(it) } }
@@ -37,7 +39,9 @@ class ReleaseServer(
     private fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.path
         val range = exchange.requestHeaders.getFirst("Range")
-        requests += "${exchange.requestMethod} $path range=${range ?: "-"}"
+        val line = "${exchange.requestMethod} $path range=${range ?: "-"}"
+        requests += line
+        log(line)
         val release = Regex("^/[^/]+/[^/]+/releases/download/([^/]+)/([^/]+)$").matchEntire(path)
         val asset = Regex("^/assets/([^/]+)/([^/]+)$").matchEntire(path)
         when {
@@ -48,13 +52,13 @@ class ReleaseServer(
             }
             asset != null -> {
                 val (tag, name) = asset.destructured
-                serveFile(exchange, root.resolve(tag).resolve(name), name, range)
+                serveFile(exchange, root.resolve(tag).resolve(name), tag, name, range)
             }
             else -> exchange.sendResponseHeaders(NOT_FOUND, -1)
         }
     }
 
-    private fun serveFile(exchange: HttpExchange, file: Path, name: String, range: String?) {
+    private fun serveFile(exchange: HttpExchange, file: Path, tag: String, name: String, range: String?) {
         if (!Files.isRegularFile(file) || file.normalize() != file || !file.startsWith(root)) {
             exchange.sendResponseHeaders(NOT_FOUND, -1)
             return
@@ -76,7 +80,7 @@ class ReleaseServer(
             exchange.sendResponseHeaders(OK, length)
         }
         if (exchange.requestMethod == "HEAD") return
-        val cut = pendingCuts.remove(name)
+        val cut = pendingCuts.remove("$tag/$name") ?: pendingCuts.remove(name)
         Files.newInputStream(file).use { input ->
             input.skipNBytes(start)
             val out = exchange.responseBody
