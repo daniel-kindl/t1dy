@@ -12,7 +12,7 @@ pkg=org.t1dy.prototype.update.wear
 port=8081
 mkdir -p "$out/apks"
 : >"$out/results.txt"
-# shellcheck source=scripts/update-lib.sh
+# shellcheck source-path=SCRIPTDIR source=update-lib.sh
 source "$(dirname "$0")/update-lib.sh"
 
 keys

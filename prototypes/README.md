@@ -62,6 +62,8 @@ version is pinned by the wrapper and its SHA-256.
 - Share probe (P1): a standalone JVM build in [share-probe/](share-probe/README.md).
 - Background (P2): [background/](background/README.md), run with
   `scripts/background-start.sh` and `scripts/background-collect.sh`.
+- Update (P4): [update/](update/README.md), run with `scripts/update-check.sh`
+  (phone) and `scripts/update-watch.sh` (watch).
 
 ## Devices
 
