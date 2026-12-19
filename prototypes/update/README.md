@@ -45,7 +45,8 @@ the run's `out/` folder. The APKs themselves use the debug key.
 
 Run from the `prototypes/` folder, with `ANDROID_HOME` set.
 
-- JVM tests (no device): `./gradlew :update:core:test :update:tools:test`
+- JVM tests (no device): `./gradlew :update:core:test :update:tools:test`;
+  script test: `scripts/update-lib.test.sh`
 - Recovery tests on one running emulator:
   `ANDROID_SERIAL=emulator-5554 ./gradlew :update:data:connectedDebugAndroidTest`
 - Phone checks: `scripts/update-check.sh <serial> [out-dir]`. It builds version

@@ -48,12 +48,12 @@ events() { adb exec-out run-as "$pkg" cat files/out/update.jsonl 2>/dev/null || 
 since() { events | tail -n +"$(($1 + 1))"; }
 mark() { events | wc -l; }
 version() { grep -o 'versionCode=[0-9]*' <<<"$(adb shell dumpsys package "$pkg")" | head -1 | cut -d= -f2; }
-fingerprint() { # the data line of a status event logged by this call, not an earlier one
-  local m
-  m=$(mark)
-  ctl --es action status
-  wait_event "$m" '"event":"status"' 15 || return 0
-  grep '"event":"status"' <<<"$(since "$m")" | tail -1 | grep -o 'data [0-9]* rows sha256=[0-9a-f]*' || true
+fingerprint() { # the data line of the status event that answers this request, matched by its tag
+  local tag
+  tag="fp-$(date +%s%N)-$RANDOM"
+  ctl --es action status --es tag "$tag"
+  wait_event 0 "\"tag\":\"$tag\"" 15 || return 0
+  grep "\"tag\":\"$tag\"" <<<"$(events)" | grep -o 'data [0-9]* rows sha256=[0-9a-f]*' || true
 }
 wait_event() { # wait_event <mark> <pattern> [seconds]
   local deadline=$((SECONDS + ${3:-60}))

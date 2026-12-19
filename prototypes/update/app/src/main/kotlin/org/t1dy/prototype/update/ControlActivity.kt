@@ -64,7 +64,8 @@ class ControlActivity : Activity() {
             appendLine("data ${runCatching { data.fingerprint() }.getOrElse { "unreadable: $it" }}")
             appendLine("install unknown apps: ${packageManager.canRequestPackageInstalls()}")
         }
-        data.event("status", "text" to text.trim())
+        // The tag lets a script match this status to its own request, not to an earlier one.
+        data.event("status", "tag" to intent?.getStringExtra("tag"), "text" to text.trim())
         setContentView(TextView(this).apply {
             this.text = text
             setPadding(PADDING, PADDING, PADDING, PADDING)
