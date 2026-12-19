@@ -5,7 +5,7 @@
   loss?
 - Verdict: PENDING. The emulator checks pass. The Galaxy A14 5G checks have not
   run, because the A14 is busy with the P2 runs until about 26 December.
-- Prototype commit: `efde39e`
+- Prototype commit: `73078ad`
 - Devices: emulator `t1dy-phone-34` (Android 14, API 34, Google Play image,
   `UE1A.230829.036.A4`); emulator `t1dy-wear-34` (Wear OS 5, Android 14,
   API 34, `AW2A.240422.007.E8`).
