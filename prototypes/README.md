@@ -48,8 +48,8 @@ scripts/create-avds.sh
 
 ## Commands
 
-Run from this folder. The tools come from `../.mise.toml` (JDK 21). Gradle
-9.9.3 is pinned by the wrapper and its SHA-256.
+Run from this folder. The tools come from `../.mise.toml` (JDK 21). The Gradle
+version is pinned by the wrapper and its SHA-256.
 
 - Build: `./gradlew :hello-phone:assembleDebug :hello-wear:assembleDebug`
 - Start one emulator: `scripts/emulator.sh t1dy-wear-34` (it runs as
