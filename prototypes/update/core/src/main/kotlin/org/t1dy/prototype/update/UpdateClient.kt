@@ -125,7 +125,7 @@ class UpdateClient(private val publicKey: PublicKey, private val http: Http = Ht
     private fun contentRangeStart(response: Http.Response): Long? =
         response.connection.getHeaderField("Content-Range")
             ?.let { Regex("^bytes (\\d+)-\\d+/\\d+$").matchEntire(it.trim()) }
-            ?.groupValues?.get(1)?.toLong()
+            ?.groupValues?.get(1)?.toLongOrNull()
 
     companion object {
         private const val MAX_MANIFEST_BYTES = 16 * 1024

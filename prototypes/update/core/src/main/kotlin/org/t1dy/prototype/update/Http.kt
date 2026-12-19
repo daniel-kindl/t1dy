@@ -12,10 +12,18 @@ class Http(private val connectTimeoutMs: Int = 10_000, private val readTimeoutMs
     /** Status codes the caller handles itself, for example 404 or 416. */
     class Status(val code: Int, url: URI) : IOException("HTTP $code for $url")
 
-    fun get(url: URI, rangeFrom: Long = 0): Response {
+    fun get(url: URI, rangeFrom: Long = 0): Response =
+        try {
+            follow(url, rangeFrom)
+        } catch (malformed: IllegalArgumentException) {
+            // A malformed Location or URL from the server is a failed request, not a crash.
+            throw IOException("malformed URL: ${malformed.message}", malformed)
+        }
+
+    private fun follow(url: URI, rangeFrom: Long): Response {
         var current = url
         repeat(MAX_REDIRECTS + 1) {
-            require(current.scheme == "https" || current.scheme == "http") { "unsupported scheme ${current.scheme}" }
+            if (current.scheme != "https" && current.scheme != "http") throw IOException("unsupported scheme ${current.scheme}")
             val connection = current.toURL().openConnection() as HttpURLConnection
             connection.instanceFollowRedirects = false
             connection.connectTimeout = connectTimeoutMs

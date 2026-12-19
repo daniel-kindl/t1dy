@@ -65,7 +65,10 @@ resumed() { log_has "\"bytesOnDisk\":\"$1\"" && log_has "\"resumedFrom\":\"$1\""
 kept() { # kept <version> <before> <after> <outcome>: all 20 seeded rows, same content
   [[ $(version) == "$1" && $2 == "data 20 rows sha256="* && $2 == "$3" ]] && log_has "$4"
 }
-one_session_since() { [[ $(grep -c '"event":"session_created"' <<<"$(since "$1")") == 1 ]]; }
+one_flow_since() { # exactly one installer session, and the overlapping request refused as busy
+  [[ $(grep -c '"event":"session_created"' <<<"$(since "$1")") == 1 &&
+    $(grep -c '"event":"busy"' <<<"$(since "$1")") == 1 ]]
+}
 no_session_since() { ! grep -q '"event":"session_created"' <<<"$(since "$1")"; }
 fresh_v1() {
   adb uninstall "$pkg" >/dev/null 2>&1 || true
@@ -140,8 +143,8 @@ ctl --es action update --es url "$(url v2-cut)"
 ctl --es action update --es url "$(url v2-cut)"
 if wait_event "$m2" '"event":"user_action_requested"'; then
   sleep 3
-  check one_flow_at_a_time "$(grep -c '"event":"busy"' <<<"$(since "$m2")" || true) busy, one installer session" \
-    one_session_since "$m2"
+  check one_flow_at_a_time "$(grep -c '"event":"busy"' <<<"$(since "$m2")" || true) busy (needs 1), $(grep -c '"event":"session_created"' <<<"$(since "$m2")" || true) installer session (needs 1)" \
+    one_flow_since "$m2"
   check download_resumes "cut at $cut bytes, resumed from $cut" \
     resumed "$cut"
   sleep 10

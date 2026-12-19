@@ -54,10 +54,15 @@ fresh_v1() {
 host_update() {
   ctl --es action backup
   log_has '"event":"backup_ok"' || { echo "backup failed" >&2; return 1; }
-  "$tools" fetch --manifest "$(url "$1")" --key update/out/keys/public.b64 --package "$pkg" \
-    --installed "$(version)" --dir "$out/download-$1" --cert "$expected" >>"$out/fetch.log" 2>&1 || return 1
+  local verified apk
+  verified=$("$tools" fetch --manifest "$(url "$1")" --key update/out/keys/public.b64 --package "$pkg" \
+    --installed "$(version)" --dir "$out/download-$1" --cert "$expected" 2>>"$out/fetch.log") || return 1
+  echo "$verified" >>"$out/fetch.log"
+  # Install exactly the file that fetch verified, never another file in the folder.
+  apk=$(sed -n 's/^verified \(.*\.apk\) version .*/\1/p' <<<"$verified")
+  [[ -f $apk ]] || return 1
   echo "$1" >>"$out/installs.log"
-  adb install -r "$out/download-$1/$(basename "$(ls "$releases/$1"/*.apk)")" >/dev/null
+  adb install -r "$apk" >/dev/null
 }
 kept() { # kept <before> <after> <outcome>: version 2, all 20 seeded rows, same content
   [[ $(version) == 2 && $1 == "data 20 rows sha256="* && $1 == "$2" ]] && log_has "$3"
