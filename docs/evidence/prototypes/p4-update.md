@@ -5,7 +5,7 @@
   loss?
 - Verdict: PENDING. The emulator checks pass. The Galaxy A14 5G checks have not
   run, because the A14 is busy with the P2 runs until about 26 December.
-- Prototype commit: `043d52f`
+- Prototype commit: `474f85d`
 - Devices: emulator `t1dy-phone-34` (Android 14, API 34, Google Play image,
   `UE1A.230829.036.A4`); emulator `t1dy-wear-34` (Wear OS 5, Android 14,
   API 34, `AW2A.240422.007.E8`).
@@ -40,7 +40,7 @@ All thresholds are pass or fail checks of the criteria; none is a spec value.
 | Tampered package rejected before the installer starts | phone emulator | pass: `INTEGRITY`, no installer session |
 | Bad manifest signature rejected before the installer starts | phone emulator | pass: `BAD_SIGNATURE`, no installer session, no request for the APK |
 | APK signed with another certificate rejected | phone emulator | pass: `WRONG_CERTIFICATE`, no installer session |
-| Interrupted download resumes and completes | phone emulator | pass: cut at 1,172,047 of 3,516,143 bytes, resumed from 1,172,047 |
+| Interrupted download resumes and completes | phone emulator | pass: cut at 1,172,050 of 3,516,151 bytes, resumed from 1,172,050 |
 | Two update requests at once start one flow | phone emulator | pass: the second was refused as busy, one installer session |
 | Install needs an explicit user confirmation | phone emulator | pass: installer asked; still version 1 after 10 s without a tap |
 | App data survives the update | phone emulator | pass: 20 of 20 rows, same content hash, schema 1 to 2 |
@@ -51,7 +51,7 @@ All thresholds are pass or fail checks of the criteria; none is a spec value.
 | Watch: failed migration restored | Wear emulator | pass: 20 of 20 rows, same content hash |
 | Each phone check | Galaxy A14 5G | NOT RUN |
 
-The JVM tests (19) and the recovery tests on the emulator (5) pass. The
+The JVM tests (22) and the recovery tests on the emulator (5) pass. The
 recovery tests fail on a version without the restore and the backup fault.
 
 ## Limitations
