@@ -29,6 +29,8 @@ expect 1 "a folder outside the root" inside_out_root "$tmp/visible/run" "$tmp/ro
 expect 1 "a path through ..  to outside" inside_out_root "$tmp/root/../visible/run" "$tmp/root"
 expect 1 "a symlink under the root" inside_out_root "$tmp/root/link/run" "$tmp/root"
 expect 1 "a root that is a symlink" inside_out_root "$tmp/rootlink/run" "$tmp/rootlink"
+expect 1 "a keys folder that is a symlink" inside_out_root "$tmp/root/link" "$tmp/root"
+expect 0 "the real keys folder" inside_out_root update/out/keys
 
 echo keep >"$tmp/visible/target"
 ln -s "$tmp/visible/target" "$tmp/root/secret"

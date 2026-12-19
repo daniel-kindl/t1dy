@@ -51,7 +51,7 @@ All thresholds are pass or fail checks of the criteria; none is a spec value.
 | Watch: failed migration restored | Wear emulator | pass: 20 of 20 rows, same content hash |
 | Each phone check | Galaxy A14 5G | NOT RUN |
 
-The JVM tests (22) and the recovery tests on the emulator (5) pass. The
+The JVM tests (24) and the recovery tests on the emulator (5) pass. The
 recovery tests fail on a version without the restore and the backup fault.
 
 ## Limitations

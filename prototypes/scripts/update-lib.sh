@@ -28,6 +28,11 @@ check() { # check <name> <detail> <command...>: PASS when the command succeeds
 }
 
 keys() {
+  # The private key must stay in the git-ignored update/out/, never behind a symlink.
+  if ! inside_out_root update/out/keys; then
+    echo "update/out/keys must be a real folder inside update/out/" >&2
+    exit 2
+  fi
   ./gradlew -q :update:tools:installDist
   [[ -f update/out/keys/private.b64 ]] || "$tools" keygen update/out/keys
 }

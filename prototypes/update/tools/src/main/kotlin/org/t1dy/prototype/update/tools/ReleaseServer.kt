@@ -59,7 +59,8 @@ class ReleaseServer(
     }
 
     private fun serveFile(exchange: HttpExchange, file: Path, tag: String, name: String, range: String?) {
-        if (!Files.isRegularFile(file) || file.normalize() != file || !file.startsWith(root)) {
+        // The real path, after symlinks, must stay inside the real release root.
+        if (!Files.isRegularFile(file) || !file.toRealPath().startsWith(root.toRealPath())) {
             exchange.sendResponseHeaders(NOT_FOUND, -1)
             return
         }
