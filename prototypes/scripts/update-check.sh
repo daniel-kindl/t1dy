@@ -62,9 +62,10 @@ wait_event() { # wait_event <mark> <pattern> [seconds]
 log_has() { grep -q "$1" <<<"$(events)"; }
 not_fetched() { ! grep -q "$1" "$out/server.log"; }
 resumed() { log_has "\"bytesOnDisk\":\"$1\"" && log_has "\"resumedFrom\":\"$1\""; }
-kept() { # kept <version> <before> <after> <outcome>
-  [[ $(version) == "$1" && -n $2 && $2 == "$3" ]] && log_has "$4"
+kept() { # kept <version> <before> <after> <outcome>: all 20 seeded rows, same content
+  [[ $(version) == "$1" && $2 == "data 20 rows sha256="* && $2 == "$3" ]] && log_has "$4"
 }
+one_session_since() { [[ $(grep -c '"event":"session_created"' <<<"$(since "$1")") == 1 ]]; }
 no_session_since() { ! grep -q '"event":"session_created"' <<<"$(since "$1")"; }
 fresh_v1() {
   adb uninstall "$pkg" >/dev/null 2>&1 || true
@@ -134,8 +135,13 @@ m=$(mark)
 ctl --es action update --es url "$(url v2-cut)"
 wait_event "$m" '"event":"interrupted"' || true
 m2=$(mark)
+# Two requests at once: the second must not start a second flow (it logs busy if it overlaps).
+ctl --es action update --es url "$(url v2-cut)"
 ctl --es action update --es url "$(url v2-cut)"
 if wait_event "$m2" '"event":"user_action_requested"'; then
+  sleep 3
+  check one_flow_at_a_time "$(grep -c '"event":"busy"' <<<"$(since "$m2")" || true) busy, one installer session" \
+    one_session_since "$m2"
   check download_resumes "cut at $cut bytes, resumed from $cut" \
     resumed "$cut"
   sleep 10

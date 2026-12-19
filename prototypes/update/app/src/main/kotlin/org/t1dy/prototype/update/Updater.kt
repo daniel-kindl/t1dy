@@ -19,7 +19,16 @@ import java.util.HexFormat
  * confirmation. Each step logs to `files/out/update.jsonl`; a rejection never reaches the installer.
  */
 object Updater {
+    // One flow at a time: a second request could otherwise replace the verified APK before the install.
+    private val flight = SingleFlight()
+
     fun run(context: Context, manifestUrl: String) {
+        if (!flight.tryRun { verifyAndInstall(context, manifestUrl) }) {
+            AppData(context.filesDir).event("busy", "url" to manifestUrl)
+        }
+    }
+
+    private fun verifyAndInstall(context: Context, manifestUrl: String) {
         val data = AppData(context.filesDir)
         val installed = installedVersionCode(context)
         data.event("check_start", "url" to manifestUrl, "installed" to installed)
@@ -96,7 +105,6 @@ object Updater {
         context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
 
     /** SHA-256 of the single signing certificate of the installed app (apk null) or of an APK file. */
-    @Suppress("DEPRECATION") // getPackageArchiveInfo(String, Int) is the only form that reads an unsigned-in path on API 34.
     fun certificate(context: Context, apk: File?): String? {
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val info = if (apk == null) {

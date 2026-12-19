@@ -56,18 +56,23 @@ host_update() {
   log_has '"event":"backup_ok"' || { echo "backup failed" >&2; return 1; }
   "$tools" fetch --manifest "$(url "$1")" --key update/out/keys/public.b64 --package "$pkg" \
     --installed "$(version)" --dir "$out/download-$1" --cert "$expected" >>"$out/fetch.log" 2>&1 || return 1
+  echo "$1" >>"$out/installs.log"
   adb install -r "$out/download-$1/$(basename "$(ls "$releases/$1"/*.apk)")" >/dev/null
 }
-kept() { # kept <before> <after> <outcome>
-  [[ $(version) == 2 && -n $1 && $1 == "$2" ]] && log_has "$3"
+kept() { # kept <before> <after> <outcome>: version 2, all 20 seeded rows, same content
+  [[ $(version) == 2 && $1 == "data 20 rows sha256="* && $1 == "$2" ]] && log_has "$3"
+}
+refused_before_install() { # the host refused the certificate and never ran adb install
+  grep -q '^rejected: certificate ' <<<"$(tail -1 "$out/fetch.log")" &&
+    ! grep -qx w2-other "$out/installs.log" 2>/dev/null && [[ $(version) == 1 ]]
 }
 
 fresh_v1
 if host_update w2-other; then
   result FAIL watch_wrong_signature_refused "installed: version $(version)"
 else
-  check watch_wrong_signature_refused "$(tail -1 "$out/fetch.log" | cut -c1-120); still version $(version)" \
-    test "$(version)" = 1
+  check watch_wrong_signature_refused "$(tail -1 "$out/fetch.log" | cut -c1-120); no adb install; still version $(version)" \
+    refused_before_install
 fi
 
 fresh_v1

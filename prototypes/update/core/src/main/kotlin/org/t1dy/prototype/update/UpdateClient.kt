@@ -20,7 +20,7 @@ sealed interface Check {
 }
 
 sealed interface Download {
-    /** The verified APK. `resumedFrom` is the byte offset of the last request, 0 for a fresh download. */
+    /** The verified APK. `resumedFrom` is the byte offset it resumed from, 0 for a fresh download. */
     data class Complete(val apk: Path, val resumedFrom: Long) : Download
 
     /** The transfer broke; the partial file stays, and the next [UpdateClient.download] resumes it. */
@@ -74,6 +74,7 @@ class UpdateClient(private val publicKey: PublicKey, private val http: Http = Ht
             Files.delete(part)
             offset = 0
         }
+        if (offset == manifest.size) return verify(part, target, manifest, resumedFrom = offset)
         val resumedFrom: Long
         try {
             val response = http.get(available.apkUrl, rangeFrom = offset)
@@ -108,6 +109,10 @@ class UpdateClient(private val publicKey: PublicKey, private val http: Http = Ht
         }
         val size = Files.size(part)
         if (size < manifest.size) return Download.Interrupted(size, "short body: $size of ${manifest.size} bytes")
+        return verify(part, target, manifest, resumedFrom)
+    }
+
+    private fun verify(part: Path, target: Path, manifest: Manifest, resumedFrom: Long): Download {
         val hash = sha256(part)
         if (hash != manifest.sha256) {
             Files.delete(part)
