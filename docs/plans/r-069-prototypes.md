@@ -288,6 +288,11 @@ emulator.
 Needs OK: any test against a real GitHub Release, draft or published (hard
 limit on releases). The plan avoids it by default.
 Done when: record P4 has measurements, limitations and a verdict.
+Note (2026-12-19): the prototype is in `prototypes/update/`. The emulator
+checks pass on the phone (API 34) and Wear OS 5 emulators, recorded in
+[the P4 record](../evidence/prototypes/p4-update.md) with the verdict pending.
+The A14 checks follow the P2 runs. Play Protect adds an "App scan recommended"
+step to a sideloaded update.
 
 ### 7. Verdict review and follow-up
 

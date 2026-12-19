@@ -58,10 +58,12 @@ version is pinned by the wrapper and its SHA-256.
   `scripts/smoke.sh R92W60RZV4B emulator-5554` with the A14 over USB and the
   Wear emulator. It builds both apps, installs and launches each, and fails
   unless each activity is in front.
-- Script tests (no device): `scripts/resumed.test.sh`
+- Script tests (no device): `scripts/resumed.test.sh`, `scripts/update-lib.test.sh`
 - Share probe (P1): a standalone JVM build in [share-probe/](share-probe/README.md).
 - Background (P2): [background/](background/README.md), run with
   `scripts/background-start.sh` and `scripts/background-collect.sh`.
+- Update (P4): [update/](update/README.md), run with `scripts/update-check.sh`
+  (phone) and `scripts/update-watch.sh` (watch).
 
 ## Devices
 
