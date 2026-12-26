@@ -53,7 +53,7 @@ These limits apply to every task. A project rule cannot remove them.
 
 ## Project facts
 
-- T1Dy is a personal glucose companion: Android phone and Wear OS apps in Kotlin with Jetpack Compose, and an optional Go companion with a React and TypeScript dashboard (SPEC.md R-041, R-044, R-045). No code exists yet.
+- T1Dy is a personal glucose companion: Android phone and Wear OS apps in Kotlin with Jetpack Compose, and an optional Go companion with a React and TypeScript dashboard (SPEC.md R-041, R-044, R-045). The only code is the disposable prototypes in `prototypes/`.
 - [SPEC.md](SPEC.md) is the authoritative specification (C-003). Version 0.5 is APPROVED; the approved snapshot is commit `5b822dd`. A substantive change needs a new independent review and the owner's approval.
 - Approval does not authorize implementation. Work starts only on the owner's instruction, planned first with `dk-plan`. The first increments are the disposable prototypes of R-069.
 - The supporting documents in SPEC.md section 6 (`ARCHITECTURE.md`, `UX.md`, `SECURITY.md`, `TESTING.md`, `DELIVERY.md`) are planned and not written. None may override SPEC.md.
