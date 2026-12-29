@@ -5,12 +5,14 @@
 - Verdict: REVISE. Reads, delay and session renewal meet the criteria. The gap
   test proved nothing, because Share had no samples during the pause.
 - Prototype commit: `e24d197`
-- Devices: tangolab (Linux home server), Java 27 running the JDK 21 build. No
+- Devices: tangolab (home server, Debian 13), Java 27 running the JDK 21 build. No
   Android device.
 - Run dates: 2026-12-16 17:02 to 2026-12-19 17:02, CET.
-- Reproduce: the summary command in the
-  [probe README](../../../prototypes/share-probe/README.md), on the run's
-  `out/events.jsonl`.
+- Reproduce: `share-probe summary out` on tangolab, in
+  `/home/agent/t1dy-share-probe` (see the
+  [probe README](../../../prototypes/share-probe/README.md)). It prints every
+  figure below except the session times, which
+  `grep '"type":"session"' out/events.jsonl` lists.
 - Affected requirements: R-001, R-004, R-038, R-069, Q1.
 - Follow-up ADR: pending.
 
@@ -31,12 +33,17 @@ from 03:02 to 06:02 on 19 December. One gap request followed the pause, and one
 | Session renewals without manual action | all, at least 1 | 3 of 3 | yes |
 
 Failed requests: 3, all `SessionNotValid`, each followed by an automatic
-renewal. The first two sessions lasted about 24 hours, the third about 13. No
+renewal. The session started on 16 December at 17:02 and was renewed on
+17 December at 17:07, 18 December at 17:12 and 19 December at 06:02. No
 rate-limit response was seen.
 
-Unexplained gaps: 122 five-minute slots. 110 of them are one block, from
-23:17 on 18 December to about 08:27 on 19 December, which covers the whole pause. The
-other 12 are spread over 17 and 18 December.
+Unexplained gaps: 122 five-minute slots, listed by start time in CET:
+
+- 17 December: 13:47; 15:37 to 15:47 (3 slots); 17:02; 17:27 to 17:32 (2);
+  18:02; 22:12 to 22:17 (2); 23:17.
+- 18 December: 19:22.
+- 18 December 23:17 to 19 December 08:22: 110 slots in a row, which cover the
+  whole pause.
 
 ## Limitations
 
