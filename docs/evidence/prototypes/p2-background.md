@@ -13,6 +13,9 @@
   `scripts/background-full-log.py background/out/p2-alarm-clock/attempts.jsonl`
   and `scripts/background-anr.py background/out/p2-alarm-clock`. The one-minute
   test: `scripts/background-full-log.py background/out/p2-diag/attempts.jsonl`.
+- Captured by hand on 29 December, before the run was stopped:
+  `adb logcat -d -v epoch` to `logcat.txt`. After it:
+  `adb shell dumpsys dropbox --print data_app_anr` to `anr-dropbox.txt`.
 - Affected requirements: R-005, R-006, R-038, R-040, R-055, R-069, Q1, Q3, Q5.
 - Follow-up ADR: pending.
 
@@ -43,7 +46,8 @@ with the screen on. All 929 without a result happened with the screen off, in 48
 stretches. With the screen on, all 2,084 fetches logged a result.
 
 Permissions on this phone: exact alarms, notification policy access, full-screen
-intents and notifications are all granted. The device never entered Doze.
+intents and notifications are all granted, read from the phone with
+`adb shell dumpsys package` and `appops get` on 29 December. The device never entered Doze.
 
 ## Why results are missing
 

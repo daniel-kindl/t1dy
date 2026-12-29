@@ -26,7 +26,8 @@ def main(run: Path) -> None:
     delays = [min((k - t for k in kills if k > t), default=float("inf")) for t in covered]
     matched = [d for d in delays if d < 70]
     print(f"lost fetches: {len(lost)}, in the system log's period: {len(covered)}")
-    print(f"of these killed as a broadcast ANR: {len(matched)}, {min(matched):.1f} to {max(matched):.1f} s after the attempt")
+    delay = f", {min(matched):.1f} to {max(matched):.1f} s after the attempt" if matched else ""
+    print(f"of these killed as a broadcast ANR: {len(matched)}{delay}")
     entries = re.split(r"={10,}", (run / "anr-dropbox.txt").read_text(errors="replace"))
     found = (re.search(r'"attempt-\d+".*?(?=\n\n|\n"|\Z)', e, re.S) for e in entries if PACKAGE in e)
     threads = [m[0] for m in found if m]
