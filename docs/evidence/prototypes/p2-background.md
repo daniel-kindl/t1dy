@@ -8,8 +8,9 @@
 - Devices: Galaxy A14 5G (SM-A146P), Android 15,
   `AP3A.240905.015.A2.A146PXXULEZJ3`, no battery optimization exemption.
 - Run dates: 2026-12-16 20:37 to 2026-12-29 23:10, CET. Strategy: `ALARM_CLOCK`.
-- Reproduce: `scripts/background-collect.sh` and the `background-summary` tool
-  (see the [prototype README](../../../prototypes/background/README.md)).
+- Reproduce: from `prototypes/`, `scripts/background-collect.sh` pulls the log
+  (see the [prototype README](../../../prototypes/background/README.md)), then
+  `scripts/background-full-log.py background/out/p2-alarm-clock/attempts.jsonl`.
 - Affected requirements: R-005, R-006, R-038, R-040, R-069, Q1, Q3, Q5.
 - Follow-up ADR: pending.
 
@@ -18,7 +19,11 @@
 An alarm clock alarm every 5 minutes starts a broadcast receiver, which makes
 one HTTPS request to a content-free endpoint. Each request has a 20-second
 connect timeout and a 20-second read timeout, and no limit on the whole fetch.
-The figures cover the log up to the collection on 29 December.
+
+The figures cover the whole log, plugged-in time included. The
+`background-summary` tool ends a run at the plug-in, so it sees only the first
+0.58 hours: 7 attempts, all successful. Its battery figure for that period
+(31 % a day) is not used: the period is too short.
 
 ## Measurements
 
