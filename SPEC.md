@@ -3,12 +3,12 @@
 - Related area/domain: Personal glucose history and diabetes companion
 - Complexity: Very High (time-sensitive health data across intermittently connected devices)
 - Specification version: 0.6
-- Status: REVIEWED - AWAITING OWNER APPROVAL
+- Status: APPROVED
 - Author: Codex for Daniel Kindl, revised by Claude
 - Revision date: 2026-12-29
-- Approval reference: none for v0.6. v0.5 stays authoritative until then: Daniel Kindl, session message 2026-12-16: "I approve SPEC.md v0.5 at commit 5b822dd"
-- Independent review: v0.6 READY FOR OWNER APPROVAL from Gemini 4 Neon at commit e11a449, after Codex (gpt-6.3-astra) requested changes at c658e68; the wording fix in section 7 follows that review. v0.5 READY FOR OWNER APPROVAL from Codex (gpt-6.3-astra), Gemini 4 Neon and Claude after two rounds.
-- Approved snapshot: commit 5b822dd (v0.5)
+- Approval reference: Daniel Kindl, session message 2026-12-29: "I approve SPEC.md v0.6 at commit fe40e6d, merge it."
+- Independent review: v0.6 READY FOR OWNER APPROVAL from Gemini 4 Neon at commit e11a449, after Codex (gpt-6.3-astra) requested changes at c658e68; Gemini confirmed the final commit fe40e6d. v0.5 READY FOR OWNER APPROVAL from Codex (gpt-6.3-astra), Gemini 4 Neon and Claude after two rounds.
+- Approved snapshot: commit fe40e6d (head of pull request #13 at approval; `git fetch origin refs/pull/13/head`)
 - Supersedes: none
 - Revision reason: R-069 lets a check that a prototype did not pass move to the first slice that depends on it.
 
@@ -60,7 +60,7 @@ Open questions: none
 
 Blockers: none
 
-Readiness notes: Provisional values (Q1, Q3) and assumption A-005 are tracked above and do not block readiness. The owner approved v0.5, not this draft. On 2026-12-29 the owner decided to skip the long prototype reruns and to prove the open points in the first slices. The rest of the R-069 change is the author's proposal, which approval of v0.6 would accept: the mapping rule, the 24-hour minimum, the 3-hour gap with 34 of 36 slots, and both release blocks. Approval does not authorize implementation. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
+Readiness notes: Provisional values (Q1, Q3) and assumption A-005 are tracked above and do not block readiness. The owner approved this revision on 2026-12-29, with the R-069 change: the long prototype reruns are skipped and the open points are proved in the first slices. Approval does not authorize implementation. The planned supporting documents in section 6 are not required for readiness of this file. External publication also needs a separate intended-use and distribution review. No prototype results are claimed.
 
 ## 5. Requirements and constraints
 
@@ -285,4 +285,4 @@ Design inputs from the 16 December 2026 conversation and platform audit. Links a
 | 0.3 | BLOCKED on Q1–Q8 | Claude 2026-12-16 | Self-contained evidence methods; Q5–Q8 added; Q dependencies tagged; AC-002, 004, 011, 014, 016, 018, 019, 021–023, 025–027, 030–032, 036, 038, 041, 043, 046, 049, 052, 058, 060, 065, 067, 070, 073 tightened; critical term split | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
 | 0.4 | BLOCKED on Q9–Q10 | Claude 2026-12-16 | Owner answers to Q1–Q8 recorded; A-002, A-003 closed; A-005, Q9, Q10 added; AC-004, 006, 007, 011–013, 021–023, 030, 034, 035, 038, 046, 049, 055 updated; owner follow-up answers on repeats, ordering, conflicts, patterns, snapshots and versions; terminology for exclusion and quarantine | git history of SPEC.md | approved (Codex, Gemini, Claude) | none |
 | 0.5 | APPROVED | Claude 2026-12-16 | Owner answers to Q9 and Q10 recorded; no open questions or blockers; Q2 mg/dL band rule for rounded values; AC-051, AC-058 updated; provisional changes update SPEC.md (C-003); README covers AC-056 and AC-058 | commit 5b822dd | ready (Codex, Gemini, Claude) | approved 2026-12-16 |
-| 0.6 | REVIEWED - AWAITING OWNER APPROVAL | Claude 2026-12-29 | R-069, AC-069 and section 7: a check that a prototype failed or did not run may move to the first dependent slice, which is not released until it passes; replaces the repeat of the 72-hour runs | pending | ready (Gemini), after changes requested (Codex) | none |
+| 0.6 | APPROVED | Claude 2026-12-29 | R-069, AC-069 and section 7: a check that a prototype failed or did not run may move to the first dependent slice, which is not released until it passes; replaces the repeat of the 72-hour runs | commit fe40e6d | ready (Gemini), after changes requested (Codex) | approved 2026-12-29 |
