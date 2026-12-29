@@ -2,7 +2,8 @@
 
 Issue: none
 Specification: [SPEC.md](../../SPEC.md) v0.6, APPROVED (snapshot `fe40e6d`).
-This plan waits for the owner's OK. It does not authorize implementation.
+The owner approved this plan and the start of slice 1 on 2026-12-29. Each later
+slice starts on the owner's OK.
 
 ## Goal
 
@@ -48,9 +49,12 @@ app is installed over ADB. Nothing is published.
 - **Alerts are supplemental.** The G7 app stays the primary safety system.
 - **Critical changes** (freshness, alerts, credentials, data loss) need the
   owner's approval before merge (R-071).
-- Open: none that blocks slice 1, once the look is chosen.
+- Open: none that blocks slice 1.
 
-## Before slice 1: choose the look
+## Before slice 1: choose the look (done)
+
+The owner approved [DESIGN.md](../../DESIGN.md) on 2026-12-29. The dot chart of the
+last 3 hours moves from slice 4 into slice 1.
 
 Mockups of the main screen in at least two directions, made with `dk-design`:
 current, stale, no reading, and login failed. The owner chooses (R-066). No UI
