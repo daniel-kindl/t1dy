@@ -2,8 +2,11 @@
 
 This folder holds the evidence records of the R-069 prototypes (see the
 [plan](../../plans/r-069-prototypes.md)). Each record answers one feasibility
-question with a verdict: **proceed**, **revise** or **stop**. AC-069 needs four
-reviewed records before a production design depends on them.
+question with a verdict: **proceed**, **revise** or **stop**. AC-069 needs a
+reviewed record before work starts on a slice that depends on its behavior. A
+check that failed or did not run may move to the first slice that depends on
+it, except after a stop verdict. The criteria below stay as they are for the
+prototype runs.
 
 The criteria below were fixed before any prototype ran. A record applies them
 as written. If a criterion turns out to be wrong, the record says so and

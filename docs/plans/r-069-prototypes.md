@@ -1,9 +1,27 @@
 # Plan: R-069 feasibility prototypes
 
 Issue: none
-Specification: [SPEC.md](../../SPEC.md) v0.5, APPROVED (snapshot `5b822dd`).
+Specification: [SPEC.md](../../SPEC.md) v0.6, APPROVED (snapshot `fe40e6d`).
 This plan does not authorize implementation. Each increment starts only on the
 owner's instruction.
+
+## Change of 2026-12-29
+
+The owner decided to skip the long reruns and to prove the open points in the
+first slices, and approved SPEC.md v0.6, which changes R-069:
+
+- P1 and P2 end with the records [P1](../evidence/prototypes/p1-share.md) and
+  [P2](../evidence/prototypes/p2-background.md), both REVISE. No 72-hour run
+  is repeated or added.
+- The gap recovery check of P1, and the background, battery and alert checks of
+  P2 on the A14, move to the first phone slice. It is not released until they
+  pass. The other two P2 strategies run only if `ALARM_CLOCK` fails there.
+- Increment 5 (P3) waits until the watch slice is next, and the A14 checks of
+  increment 6 (P4) until the in-app update slice is next.
+- Increment 7 reviews each record before the first slice that depends on it,
+  not all four at once.
+
+The increments below keep their original text.
 
 ## Goal
 
