@@ -75,5 +75,8 @@
     <item quantity="other">%1$d minutes ago</item>
   </plurals>
   <string name="spoken_chart_empty">Chart of the last 3 hours, no readings</string>
-  <string name="spoken_chart">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d readings, %5$d in range</string>
+  <plurals name="spoken_chart">
+    <item quantity="one">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d reading, %5$d in range</item>
+    <item quantity="other">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d readings, %5$d in range</item>
+  </plurals>
 </resources>

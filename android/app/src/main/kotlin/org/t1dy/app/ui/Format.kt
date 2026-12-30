@@ -78,8 +78,9 @@ class Format(private val context: Context, private val unit: GlucoseUnit) {
     fun spokenChart(history: List<Observation>): String {
         if (history.isEmpty()) return context.getString(R.string.spoken_chart_empty)
         val values = history.map { it.glucose.value }
-        return context.getString(
-            R.string.spoken_chart,
+        return context.resources.getQuantityString(
+            R.plurals.spoken_chart,
+            history.size,
             value(MilligramsPerDeciliter(values.min())),
             value(MilligramsPerDeciliter(values.max())),
             unitName,
