@@ -86,9 +86,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            null -> {
-                Unit
-            }
+            null -> {}
         }
     }
 
