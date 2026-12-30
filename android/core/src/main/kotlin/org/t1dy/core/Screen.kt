@@ -87,7 +87,7 @@ public object ScreenRules {
 
         return when {
             clockWrong -> noReading(NoReadingCause.CLOCK_WRONG, ageKnown = isTimeKnown(clock, now))
-            newest != null && Freshness.isCurrent(newest.sampleTime, asOf) ->
+            newest != null && isTimeKnown(clock, now) && Freshness.isCurrent(newest.sampleTime, asOf) ->
                 Screen.Current(newest, Freshness.age(newest.sampleTime, asOf), !online, asOf, history)
             !online -> noReading(NoReadingCause.OFFLINE)
             lastResult == null -> Screen.Loading(asOf, history)
@@ -97,7 +97,10 @@ public object ScreenRules {
         }
     }
 
-    /** With a wrong clock, only the time since the last good look in the same boot tells the age. */
+    /**
+     * Only in the same boot does T1Dy know how much time passed since the clock was in order.
+     * After a restart, a stored reading is not current until the source confirms the time.
+     */
     private fun isTimeKnown(clock: ClockEvidence, now: ClockReading) =
         !clock.futureSample && clock.reference?.bootCount == now.bootCount
 

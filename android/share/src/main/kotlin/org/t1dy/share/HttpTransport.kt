@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URLEncoder
+import java.time.Instant
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
@@ -70,7 +71,8 @@ public class HttpTransport internal constructor(
                 val status = open.responseCode
                 val stream = if (status < FIRST_ERROR) open.inputStream else open.errorStream
                 val content = stream?.use { it.readNBytes(MAX_ANSWER_BYTES) } ?: ByteArray(0)
-                return HttpAnswer(status, content.decodeToString())
+                val date = open.date.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+                return HttpAnswer(status, content.decodeToString(), date)
             } finally {
                 open.disconnect()
             }

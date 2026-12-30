@@ -24,17 +24,21 @@ and can change or stop. The phone clock can be wrong.
 - **Clock set back.** T1Dy stores the last trusted time together with the time
   since the start of the phone. It counts from there, so an old reading does not
   become current again. A difference of more than 1 minute shows "Phone clock
-  looks wrong", until a new reading fits the clock.
-- **Sample from the future.** No reading is current until an answer comes
-  without such a sample. This also holds offline and after a restart.
+  looks wrong", until the time in the answer of the server fits the clock to
+  1 minute. Without that time, a new reading that fits the clock has to do.
+- **Slow clock.** After a sample more than 5 minutes ahead, or a server time more
+  than 5 minutes ahead, no reading is current until an answer shows neither. This
+  also holds offline and after a restart of the app.
+- **Restart of the phone.** The time since the start is lost, so a stored reading
+  is not current until the source answers.
 - One limit of 30 seconds covers a whole fetch. The platform has no limit for a
   DNS lookup, so each request has its own thread that T1Dy can leave behind.
 
 ## Alternatives
 
 - Trust the phone clock: a clock that is set back shows an old reading as new.
-- Take the time from the Share answer header: not verified in P1, and no use
-  when the phone is offline.
+- Use only the time of the server: no use when the phone is offline. As a second
+  opinion it is part of the decision. Share sends it (checked on 2026-12-30).
 - OkHttp: one more dependency, for three requests.
 
 ## Consequences
@@ -43,7 +47,5 @@ and can change or stop. The phone clock can be wrong.
   younger. Q6 accepts this.
 - One wrong future sample from Share hides the reading until its time is less
   than 5 minutes ahead. That is the safe side.
-- After a restart of the phone, only a clock earlier than the last stored time is
-  detected.
 
 Revisit when: slice 2 fetches in the background, or Share sends a wrong time.

@@ -2,14 +2,15 @@ package org.t1dy.share
 
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.t1dy.core.GlucoseSource
 import org.t1dy.core.SourceFailure
 import org.t1dy.core.SourceId
 import org.t1dy.core.SourceResult
-import org.t1dy.core.SourceSample
 
 /** Reads the owner's readings from Dexcom Share. */
 public class ShareSource(transport: Transport, private val account: ShareAccount) : GlucoseSource {
@@ -29,11 +30,12 @@ public class ShareSource(transport: Transport, private val account: ShareAccount
                 return SourceResult.Failed(SourceFailure.LOGIN_FAILED)
             }
             try {
-                SourceResult.Samples(withinDeadline { read(credentials, window) })
+                withinDeadline { read(credentials, window) }
             } catch (error: ShareException) {
                 if (error.problem.isAboutLogin) {
                     session = null
-                    account.markRejected(credentials)
+                    // Also when the app is hidden right now, or it would send the login again.
+                    withContext(NonCancellable) { account.markRejected(credentials) }
                 }
                 SourceResult.Failed(error.problem.toFailure())
             }
@@ -48,7 +50,7 @@ public class ShareSource(transport: Transport, private val account: ShareAccount
             error.problem.toLoginResult()
         }
 
-    private suspend fun read(credentials: Credentials, window: Duration): List<SourceSample> {
+    private suspend fun read(credentials: Credentials, window: Duration): SourceResult.Samples {
         val current = session?.takeIf { it.credentials == credentials } ?: newSession(credentials)
         session = current
         return try {

@@ -147,6 +147,26 @@ class StorageTest {
         }
 
     @Test
+    fun damagedSecretsDoNotStopTheApp() =
+        runBlocking {
+            val file = File(folder, "test-login")
+            val login = ShareLogin(SecretFile(file))
+            add(sample(NOW))
+            database.close()
+            for (size in listOf(0, 5, 40)) {
+                file.writeBytes(ByteArray(size))
+                assertNull(login.usableCredentials())
+                File(folder, "test-key").writeBytes(ByteArray(size))
+                database = newDatabase()
+                assertNull(store.newest())
+                add(sample(NOW))
+                database.close()
+            }
+            assertEquals(3, databaseFiles().count { Regex("test\\.db\\.unreadable-\\d+").matches(it.name) })
+            login.delete()
+        }
+
+    @Test
     fun theLoginIsEncryptedAndALogoutDeletesIt() =
         runBlocking {
             val file = File(folder, "test-login")

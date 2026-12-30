@@ -30,6 +30,10 @@ one needs the password again.
 
 ## Consequences
 
+- T1Dy has one owner (A-001), so a reading does not say which account it came
+  from. After a login with another account, the readings of the first one stay,
+  and a current one shows until it is 10 minutes old. Before T1Dy supports more
+  than one person, readings need an account.
 - Someone who controls the unlocked phone and its system can get the password.
 
 Revisit when: Dexcom offers an official login for other apps.

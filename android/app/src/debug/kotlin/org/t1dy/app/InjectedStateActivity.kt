@@ -67,7 +67,7 @@ class InjectedStateActivity : ComponentActivity() {
         val unit = GlucoseUnit.valueOf(intent.getStringExtra("unit") ?: GlucoseUnit.MMOL_PER_LITER.name)
         val clock = { ClockReading(Instant.now(), Duration.ofMillis(SystemClock.elapsedRealtime()), 1) }
         val monitor =
-            ReadingMonitor(InjectedSource(injected), MemoryStore(injected), clock, MutableStateFlow(injected.online))
+            ReadingMonitor(InjectedSource(injected), MemoryStore(injected, clock()), clock, MutableStateFlow(injected.online))
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { monitor.watch() } }
         setContent {
             val screen by monitor.screen.collectAsStateWithLifecycle()
@@ -104,9 +104,12 @@ private class InjectedSource(private val injected: Injected) : GlucoseSource {
 }
 
 /** Has the earlier readings when the source gives none. */
-private class MemoryStore(injected: Injected) : ObservationStore {
+private class MemoryStore(
+    injected: Injected,
+    now: ClockReading,
+) : ObservationStore {
     private val readings = mutableMapOf<Instant, Observation>()
-    private var evidence = ClockEvidence.NONE
+    private var evidence = ClockEvidence(now, futureSample = false)
 
     init {
         if (injected.failure != null) keep(Intake.of(SOURCE, samples(injected), Instant.now()))

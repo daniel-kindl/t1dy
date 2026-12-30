@@ -5,6 +5,7 @@ import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -20,7 +21,7 @@ class SecretFile(private val file: File) {
     private val keyAlias = "t1dy-${file.name}"
     private val atomicFile = AtomicFile(file)
 
-    /** The content, or null when there is none. */
+    /** The content, or null when there is none. Throws a [GeneralSecurityException] when it is not readable. */
     fun read(): ByteArray? {
         val sealed =
             try {
@@ -28,6 +29,7 @@ class SecretFile(private val file: File) {
             } catch (_: FileNotFoundException) {
                 return null
             }
+        if (sealed.size <= IV_BYTES) throw GeneralSecurityException("The file is damaged")
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, sealed, 0, IV_BYTES))
         cipher.updateAAD(file.name.toByteArray())

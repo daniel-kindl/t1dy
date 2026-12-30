@@ -6,6 +6,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.time.Duration
+import java.time.Instant
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,10 +17,13 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
 import org.t1dy.core.SourceFailure
@@ -51,6 +55,7 @@ class HttpTransportTest {
             serve(200, "[]")
             val answer = transport().post("Read", mapOf("sessionId" to "a b", "minutes" to "5"), "{}")
             assertEquals(200 to "[]", answer.status to answer.body)
+            assertTrue(Duration.between(answer.date, Instant.now()).abs() < Duration.ofMinutes(1))
             assertEquals(listOf("POST /Read?sessionId=a+b&minutes=5 {}"), requests)
         }
 
@@ -89,6 +94,30 @@ class HttpTransportTest {
                     }
                 assertTrue(time < 5.seconds, "$time")
             }
+        }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `a rejection is stored also when the app is hidden meanwhile`() =
+        runTest {
+            val stored = CompletableDeferred<Unit>()
+            var rejected = false
+            val account =
+                object : ShareAccount {
+                    override suspend fun usableCredentials() = Credentials("a", "b")
+
+                    override suspend fun markRejected(credentials: Credentials) {
+                        stored.await()
+                        rejected = true
+                    }
+                }
+            val source = ShareSource({ _, _, _ -> HttpAnswer(500, """{"Code":"AccountPasswordInvalid"}""") }, account)
+            val fetch = launch { source.latest(Duration.ofHours(3)) }
+            runCurrent()
+            fetch.cancel()
+            stored.complete(Unit)
+            fetch.join()
+            assertTrue(rejected)
         }
 
     @Test

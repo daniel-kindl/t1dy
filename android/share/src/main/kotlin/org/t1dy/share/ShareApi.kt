@@ -14,6 +14,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import org.t1dy.core.MilligramsPerDeciliter
+import org.t1dy.core.SourceResult
 import org.t1dy.core.SourceSample
 import org.t1dy.core.Trend
 
@@ -47,7 +48,7 @@ internal class ShareApi(private val transport: Transport) {
                     put("password", credentials.password)
                     put("applicationId", APPLICATION_ID)
                 },
-            ),
+            ).content,
         )
 
     suspend fun startSession(accountId: String, password: String): String =
@@ -59,10 +60,10 @@ internal class ShareApi(private val transport: Transport) {
                     put("password", password)
                     put("applicationId", APPLICATION_ID)
                 },
-            ),
+            ).content,
         )
 
-    suspend fun readings(sessionId: String, window: Duration): List<SourceSample> {
+    suspend fun readings(sessionId: String, window: Duration): SourceResult.Samples {
         val minutes = window.toMinutes()
         val query =
             mapOf(
@@ -72,18 +73,20 @@ internal class ShareApi(private val transport: Transport) {
                 "maxCount" to "${minutes / MINUTES_PER_READING + 1}",
             )
         val answer = call("Publisher/ReadPublisherLatestGlucoseValues", JsonObject(emptyMap()), query)
-        val entries = answer as? JsonArray ?: throw ShareException(ShareProblem.SERVER)
+        val entries = answer.content as? JsonArray ?: throw ShareException(ShareProblem.SERVER)
         val samples = entries.mapNotNull(::sample)
         // Entries without a value are left out, but an answer with only such entries is a changed API.
         if (samples.isEmpty() && entries.isNotEmpty()) throw ShareException(ShareProblem.SERVER)
-        return samples
+        return SourceResult.Samples(samples, answer.date)
     }
+
+    private class Answer(val content: JsonElement, val date: Instant?)
 
     private suspend fun call(
         endpoint: String,
         body: JsonObject,
         query: Map<String, String> = emptyMap(),
-    ): JsonElement {
+    ): Answer {
         val answer =
             try {
                 transport.post(endpoint, query, body.toString())
@@ -92,7 +95,7 @@ internal class ShareApi(private val transport: Transport) {
             }
         val content = parse(answer.body)
         if (answer.status !in SUCCESS) throw ShareException(problem(answer.status, content as? JsonObject))
-        return content ?: throw ShareException(ShareProblem.SERVER)
+        return Answer(content ?: throw ShareException(ShareProblem.SERVER), answer.date)
     }
 
     private fun parse(body: String): JsonElement? =

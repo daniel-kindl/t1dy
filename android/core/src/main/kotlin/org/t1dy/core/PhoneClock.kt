@@ -16,7 +16,8 @@ public fun interface PhoneClock {
 
 /**
  * What T1Dy knows about the phone clock. [reference] is the last look that was in order.
- * [futureSample] is true from a sample that was too far ahead until an answer without one.
+ * [futureSample] is true from an answer that shows a slow phone clock, by a sample that is too far
+ * ahead or by the time of the server, until an answer that does not.
  */
 public data class ClockEvidence(val reference: ClockReading?, val futureSample: Boolean) {
     public companion object {

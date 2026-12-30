@@ -4,6 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -52,7 +54,7 @@ public class ReadingMonitor(
             launch {
                 while (true) {
                     evaluate()
-                    delay(TICK)
+                    delay(untilNextChange())
                 }
             }
             while (true) {
@@ -71,7 +73,9 @@ public class ReadingMonitor(
             lastResult =
                 when (val result = source.latest(ScreenRules.HISTORY)) {
                     is SourceResult.Failed -> LastResult.Failed(result.failure)
-                    is SourceResult.Samples -> keep(result.samples)
+                    is SourceResult.Samples ->
+                        // Hiding the app must not leave the memory and the store with different facts.
+                        withContext(NonCancellable) { keep(result) }
                 }
             evaluate()
         }
@@ -80,6 +84,13 @@ public class ReadingMonitor(
     public fun evaluate() {
         val observations = (recent + listOfNotNull(newest)).distinct()
         mutableScreen.value = ScreenRules.screen(ScreenInputs(clock.read(), evidence, observations, lastResult, online.value))
+    }
+
+    /** The next second, or earlier when the reading stops being current before that. */
+    private fun untilNextChange(): kotlin.time.Duration {
+        val age = (screen.value as? Screen.Current)?.age ?: return TICK
+        val justOld = Freshness.CURRENT_LIMIT - age + Duration.ofMillis(1)
+        return minOf(TICK, justOld.toKotlinDuration())
     }
 
     private fun loginFailed() = lastResult == LastResult.Failed(SourceFailure.LOGIN_FAILED)
@@ -101,10 +112,10 @@ public class ReadingMonitor(
         recent = store.since(now - ScreenRules.HISTORY)
     }
 
-    private suspend fun keep(samples: List<SourceSample>): LastResult {
+    private suspend fun keep(answer: SourceResult.Samples): LastResult {
         val now = clock.read()
-        val intake = Intake.of(source.id, samples, now.wall)
-        val newEvidence = judgeClock(intake, now)
+        val intake = Intake.of(source.id, answer.samples, now.wall)
+        val newEvidence = judgeClock(intake, now, answer.answeredAt)
         // The evidence comes first: if T1Dy stops here, no reading is trusted too much.
         store.saveClockEvidence(newEvidence)
         store.add(intake, now.wall)
@@ -113,11 +124,26 @@ public class ReadingMonitor(
         return LastResult.Answered(timeMissing = intake.quarantined.any { it.reason == QuarantineReason.TIME_MISSING })
     }
 
-    /** Trusts the clock again only when a new reading fits it. A sample from the future speaks against it. */
-    private fun judgeClock(intake: Intake, now: ClockReading): ClockEvidence {
+    /**
+     * A clock that went back is trusted again only when the server agrees with it. When the server sends
+     * no time, a new reading that fits the clock has to do.
+     */
+    private fun judgeClock(
+        intake: Intake,
+        now: ClockReading,
+        serverTime: Instant?,
+    ): ClockEvidence {
         val fromFuture = intake.quarantined.any { it.reason == QuarantineReason.TIME_IN_FUTURE }
-        val futureSample = fromFuture || (intake.accepted.isEmpty() && evidence.futureSample)
-        val inOrder = !ClockCheck.wentBack(evidence.reference, now) || hasNewCurrentReading(intake, now.wall)
+        val slow = serverTime != null && Freshness.isTooFarAhead(serverTime, now.wall)
+        val nothingNew = intake.accepted.isEmpty() && serverTime == null
+        val futureSample = fromFuture || slow || (nothingNew && evidence.futureSample)
+        val confirmed =
+            if (serverTime != null) {
+                serverTime <= now.wall + ClockCheck.TOLERANCE
+            } else {
+                hasNewCurrentReading(intake, now.wall)
+            }
+        val inOrder = !ClockCheck.wentBack(evidence.reference, now) || confirmed
         return ClockEvidence(if (!futureSample && inOrder) now else evidence.reference, futureSample)
     }
 
@@ -130,7 +156,7 @@ public class ReadingMonitor(
     public companion object {
         public val INTERVAL: Duration = Duration.ofMinutes(5)
 
-        /** How late the age and the 10-minute limit can be on the screen. */
+        /** How late the age can be on the screen. */
         private val TICK = 1.seconds
     }
 }

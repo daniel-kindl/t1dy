@@ -1,6 +1,7 @@
 package org.t1dy.core
 
 import java.time.Duration
+import java.time.Instant
 
 /** Why a source gave no readings. Each kind that T1Dy can name is a distinct state (AC-038). */
 public enum class SourceFailure {
@@ -12,7 +13,11 @@ public enum class SourceFailure {
 }
 
 public sealed interface SourceResult {
-    public data class Samples(val samples: List<SourceSample>) : SourceResult
+    /** [answeredAt] is the time of the server, when it sends one. */
+    public data class Samples(
+        val samples: List<SourceSample>,
+        val answeredAt: Instant? = null,
+    ) : SourceResult
 
     public data class Failed(val failure: SourceFailure) : SourceResult
 }
