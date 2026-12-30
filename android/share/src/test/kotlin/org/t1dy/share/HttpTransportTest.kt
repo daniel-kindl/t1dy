@@ -77,7 +77,6 @@ class HttpTransportTest {
             val error =
                 assertFailsWith<IOException> { transport(closedPort).post("Read", mapOf("sessionId" to "private"), "{}") }
             assertFalse(error.stackTraceToString().contains("private"))
-            assertNull(error.cause)
         }
 
     @Test

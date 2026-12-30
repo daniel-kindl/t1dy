@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,13 +98,14 @@ fun MainPage(
             Column(Modifier.fillMaxWidth().heightIn(min = 232.dp).padding(EDGE, 4.dp, EDGE, 20.dp)) {
                 Status(screen, unit, large, scale)
             }
+            val chartHeight = if (scrolls) Modifier.height(SCROLLING_CHART_HEIGHT) else Modifier.weight(1f)
             Chart(
                 history = screen.history,
                 now = screen.asOf.truncatedTo(ChronoUnit.MINUTES),
                 current = screen is Screen.Current,
                 unit = unit,
                 large = large,
-                modifier = chartSize(scrolls),
+                modifier = Modifier.fillMaxWidth().then(chartHeight),
             )
             if (action != null) {
                 ActionButton(stringResource(action.text), action.run, Modifier.padding(EDGE, 24.dp, EDGE, 0.dp))
@@ -114,9 +114,6 @@ fun MainPage(
         }
     }
 }
-
-private fun ColumnScope.chartSize(scrolls: Boolean) =
-    Modifier.fillMaxWidth().then(if (scrolls) Modifier.height(SCROLLING_CHART_HEIGHT) else Modifier.weight(1f))
 
 @Composable
 private fun Status(screen: Screen, unit: GlucoseUnit, large: Boolean, scale: Float) {
