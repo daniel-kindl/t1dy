@@ -214,15 +214,17 @@ private fun valueStyle(scale: Float): TextStyle =
         )
     }
 
-/** The font gives the decimal separator the width of a digit. This takes most of it away. */
+/**
+ * The font gives the decimal separator the width of a digit. This takes most of it away. Android puts half of the
+ * letter spacing on each side of a character, so only the separator gets it and the digits stay apart.
+ */
 private fun tightened(value: String): AnnotatedString =
     buildAnnotatedString {
-        val separator = value.indexOfFirst { !it.isDigit() }
-        value.forEachIndexed { index, character ->
-            if (separator > 0 && index in separator - 1..separator) {
-                withStyle(SpanStyle(letterSpacing = (-0.2).em)) { append(character) }
-            } else {
+        value.forEach { character ->
+            if (character.isDigit()) {
                 append(character)
+            } else {
+                withStyle(SpanStyle(letterSpacing = (-0.33).em)) { append(character) }
             }
         }
     }
