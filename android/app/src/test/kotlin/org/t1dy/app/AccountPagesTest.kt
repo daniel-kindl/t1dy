@@ -1,5 +1,8 @@
 package org.t1dy.app
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -55,7 +58,10 @@ class AccountPagesTest {
         assertEquals(emptyList<String>(), calls)
 
         compose.onNodeWithContentDescription("Password").performTextInput("secret")
-        compose.onNodeWithText("secret").assertDoesNotExist()
+        // The screen reader and other tools see a field with this property as dots.
+        val isPassword = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+        compose.onNodeWithContentDescription("Password").assert(isPassword)
+        compose.onNodeWithContentDescription("Dexcom username").assert(isPassword.not())
         compose.onNodeWithText("Log in").performClick()
         assertEquals(listOf("anna/secret"), calls)
         compose.onNodeWithText("Keep the G7 app and its alerts on.").assertIsDisplayed()

@@ -70,7 +70,10 @@
   <string name="spoken_falling">Falling</string>
   <string name="spoken_falling_quickly">Falling quickly</string>
   <string name="spoken_no_trend">No trend</string>
-  <string name="spoken_minutes_ago">%1$d minutes ago</string>
+  <plurals name="spoken_minutes_ago">
+    <item quantity="one">%1$d minute ago</item>
+    <item quantity="other">%1$d minutes ago</item>
+  </plurals>
   <string name="spoken_chart_empty">Chart of the last 3 hours, no readings</string>
   <string name="spoken_chart">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d readings, %5$d in range</string>
 </resources>

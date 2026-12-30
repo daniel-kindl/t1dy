@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- adb shell am start -n org.t1dy.app.debug/org.t1dy.app.InjectedStateActivity -e state OFFLINE -->
+    <activity
+      android:name=".InjectedStateActivity"
+      android:exported="true" />
+  </application>
+</manifest>

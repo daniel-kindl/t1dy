@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -227,7 +228,7 @@ private fun TrendArrow(trend: Trend, color: Color, modifier: Modifier) {
 
 @Composable
 private fun Age(minutes: Int) {
-    val spoken = stringResource(R.string.spoken_minutes_ago, minutes)
+    val spoken = pluralStringResource(R.plurals.spoken_minutes_ago, minutes, minutes)
     Text(
         stringResource(R.string.minutes_ago, minutes),
         Modifier.padding(top = 8.dp).semantics { contentDescription = spoken },

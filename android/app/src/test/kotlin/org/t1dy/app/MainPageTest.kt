@@ -82,6 +82,7 @@ class MainPageTest {
         compose.onNodeWithTag(VALUE_TAG).assertIsDisplayed()
         compose.onNodeWithContentDescription("6.4 mmol/L, in range. Falling slowly.").assertIsDisplayed()
         compose.onNodeWithText("2 min ago").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2 minutes ago").assertIsDisplayed()
     }
 
     @Test
