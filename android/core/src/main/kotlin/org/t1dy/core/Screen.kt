@@ -68,5 +68,45 @@ public object ScreenRules {
     /** The time range of the chart. */
     public val HISTORY: Duration = Duration.ofHours(3)
 
-    public fun screen(inputs: ScreenInputs): Screen = TODO()
+    public fun screen(inputs: ScreenInputs): Screen {
+        val (now, clock, observations, lastResult, online) = inputs
+        val asOf = ClockCheck.latestPossible(clock.reference, now)
+        val clockWrong = clock.futureSample || ClockCheck.wentBack(clock.reference, now)
+        val shown = (asOf - HISTORY)..(asOf + Freshness.FUTURE_LIMIT)
+        val history = observations.filter { it.sampleTime in shown }.sortedBy { it.sampleTime }
+        val newest = observations.maxByOrNull { it.sampleTime }
+
+        fun noReading(cause: NoReadingCause, ageKnown: Boolean = true) =
+            Screen.NoReading(
+                cause = cause,
+                last = newest,
+                age = newest?.takeIf { ageKnown }?.let { Freshness.age(it.sampleTime, asOf) },
+                asOf = asOf,
+                history = history,
+            )
+
+        return when {
+            clockWrong -> noReading(NoReadingCause.CLOCK_WRONG, ageKnown = isTimeKnown(clock, now))
+            newest != null && Freshness.isCurrent(newest.sampleTime, asOf) ->
+                Screen.Current(newest, Freshness.age(newest.sampleTime, asOf), !online, asOf, history)
+            !online -> noReading(NoReadingCause.OFFLINE)
+            lastResult == null -> Screen.Loading(asOf, history)
+            lastResult is LastResult.Failed -> noReading(lastResult.failure.toCause())
+            newest == null && !(lastResult as LastResult.Answered).timeMissing -> Screen.NeverHadReading(asOf)
+            else -> noReading(NoReadingCause.UNKNOWN)
+        }
+    }
+
+    /** With a wrong clock, only the time since the last good look in the same boot tells the age. */
+    private fun isTimeKnown(clock: ClockEvidence, now: ClockReading) =
+        !clock.futureSample && clock.reference?.bootCount == now.bootCount
+
+    private fun SourceFailure.toCause() =
+        when (this) {
+            SourceFailure.OFFLINE -> NoReadingCause.OFFLINE
+            SourceFailure.LOGIN_FAILED -> NoReadingCause.LOGIN_FAILED
+            SourceFailure.BUSY -> NoReadingCause.BUSY
+            SourceFailure.SOURCE_PROBLEM -> NoReadingCause.SOURCE_PROBLEM
+            SourceFailure.UNKNOWN -> NoReadingCause.UNKNOWN
+        }
 }

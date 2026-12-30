@@ -30,7 +30,13 @@ public object ClockCheck {
     public val TOLERANCE: Duration = Duration.ofMinutes(1)
 
     /** The time now, never earlier than [reference] and the time since then allow. */
-    public fun latestPossible(reference: ClockReading?, now: ClockReading): Instant = TODO()
+    public fun latestPossible(reference: ClockReading?, now: ClockReading): Instant {
+        if (reference == null) return now.wall
+        val sameBoot = reference.bootCount == now.bootCount
+        val passed = if (sameBoot) now.sinceBoot - reference.sinceBoot else Duration.ZERO
+        return maxOf(now.wall, reference.wall + passed)
+    }
 
-    public fun wentBack(reference: ClockReading?, now: ClockReading): Boolean = TODO()
+    public fun wentBack(reference: ClockReading?, now: ClockReading): Boolean =
+        Duration.between(now.wall, latestPossible(reference, now)) > TOLERANCE
 }

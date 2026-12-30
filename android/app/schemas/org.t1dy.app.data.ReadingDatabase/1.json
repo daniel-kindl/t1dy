@@ -1,0 +1,160 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "836063b38860037731d2aea11b89dc81",
+    "entities": [
+      {
+        "tableName": "observation",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`source` TEXT NOT NULL, `sampleTime` INTEGER NOT NULL, `milligramsPerDeciliter` INTEGER NOT NULL, `trend` TEXT NOT NULL, `receivedAt` INTEGER NOT NULL, PRIMARY KEY(`source`, `sampleTime`))",
+        "fields": [
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sampleTime",
+            "columnName": "sampleTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "milligramsPerDeciliter",
+            "columnName": "milligramsPerDeciliter",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trend",
+            "columnName": "trend",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedAt",
+            "columnName": "receivedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "source",
+            "sampleTime"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_observation_sampleTime",
+            "unique": false,
+            "columnNames": [
+              "sampleTime"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_observation_sampleTime` ON `${TABLE_NAME}` (`sampleTime`)"
+          }
+        ]
+      },
+      {
+        "tableName": "quarantined_sample",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`source` TEXT NOT NULL, `identity` TEXT NOT NULL, `sampleTime` INTEGER, `milligramsPerDeciliter` INTEGER NOT NULL, `trend` TEXT NOT NULL, `reason` TEXT NOT NULL, `receivedAt` INTEGER NOT NULL, PRIMARY KEY(`source`, `identity`))",
+        "fields": [
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "identity",
+            "columnName": "identity",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sampleTime",
+            "columnName": "sampleTime",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "milligramsPerDeciliter",
+            "columnName": "milligramsPerDeciliter",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trend",
+            "columnName": "trend",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedAt",
+            "columnName": "receivedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "source",
+            "identity"
+          ]
+        }
+      },
+      {
+        "tableName": "clock_evidence",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `wall` INTEGER, `sinceBoot` INTEGER, `bootCount` INTEGER, `futureSample` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wall",
+            "columnName": "wall",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sinceBoot",
+            "columnName": "sinceBoot",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bootCount",
+            "columnName": "bootCount",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "futureSample",
+            "columnName": "futureSample",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '836063b38860037731d2aea11b89dc81')"
+    ]
+  }
+}

@@ -21,7 +21,14 @@ public enum class GlucoseBand {
     ;
 
     public companion object {
-        public fun of(glucose: MilligramsPerDeciliter): GlucoseBand = TODO()
+        public fun of(glucose: MilligramsPerDeciliter): GlucoseBand =
+            when {
+                glucose.value < 54 -> URGENT_LOW
+                glucose.value < 70 -> LOW
+                glucose.value <= 180 -> IN_RANGE
+                glucose.value <= 250 -> HIGH
+                else -> VERY_HIGH
+            }
     }
 }
 
@@ -31,5 +38,13 @@ public enum class GlucoseUnit {
     ;
 
     /** The value for display only. A comparison never uses it. */
-    public fun convert(glucose: MilligramsPerDeciliter): BigDecimal = TODO()
+    public fun convert(glucose: MilligramsPerDeciliter): BigDecimal =
+        when (this) {
+            MMOL_PER_LITER -> glucose.value.toBigDecimal().divide(MG_PER_DL_IN_MMOL_PER_L, 1, RoundingMode.HALF_UP)
+            MG_PER_DECILITER -> glucose.value.toBigDecimal()
+        }
+
+    private companion object {
+        val MG_PER_DL_IN_MMOL_PER_L = BigDecimal("18.016")
+    }
 }

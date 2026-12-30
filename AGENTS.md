@@ -53,11 +53,11 @@ These limits apply to every task. A project rule cannot remove them.
 
 ## Project facts
 
-- T1Dy is a personal glucose companion: Android phone and Wear OS apps in Kotlin with Jetpack Compose, and an optional Go companion with a React and TypeScript dashboard (SPEC.md R-041, R-044, R-045). The only code is the disposable prototypes in `prototypes/`.
+- T1Dy is a personal glucose companion: Android phone and Wear OS apps in Kotlin with Jetpack Compose, and an optional Go companion with a React and TypeScript dashboard (SPEC.md R-041, R-044, R-045). The product code is in `android/`: `:core` (rules and interfaces, plain JVM), `:share` (Dexcom Share adapter, plain JVM) and `:app` (storage, platform, screens). The disposable prototypes are in `prototypes/`, and no product code uses them.
 - [SPEC.md](SPEC.md) is the authoritative specification (C-003). Version 0.6 is APPROVED; the approved snapshot is commit `fe40e6d` (`git fetch origin refs/pull/13/head`). A substantive change needs a new independent review and the owner's approval.
 - Approval does not authorize implementation. Work starts only on the owner's instruction, planned first with `dk-plan`. The first increments are the disposable prototypes of R-069.
 - The supporting documents in SPEC.md section 6 (`ARCHITECTURE.md`, `UX.md`, `SECURITY.md`, `TESTING.md`, `DELIVERY.md`) are planned and not written. None may override SPEC.md.
-- ADRs (R-072) go in `docs/adr/`, one numbered file each, for example `docs/adr/0001-title.md`. The folder does not exist yet.
+- ADRs (R-072) go in `docs/adr/`, one numbered file each, for example [0001](docs/adr/0001-sources-and-time.md).
 - Repository checks. CI runs them in `.github/workflows/validate.yml` (job `validate`) on each pull request and each push to `main`. Run them from the repository root with the tools of `.mise.toml`:
   - Script tests: `node --test scripts/`
   - Markdown links: `node scripts/check-links.mjs`
@@ -65,7 +65,16 @@ These limits apply to every task. A project rule cannot remove them.
   - Workflows: `actionlint -no-color -shellcheck=shellcheck` (actionlint 1.7.12 with ShellCheck 0.11.0, as pinned in `validate.yml`)
   - Secrets in the history: `gitleaks git --redact --no-banner --exit-code 1 .` (gitleaks 8.30.1)
 - Prototypes: Gradle build in `prototypes/` (Gradle wrapper; Gradle, AGP and Kotlin versions in `gradle/wrapper/gradle-wrapper.properties` and `gradle/libs.versions.toml`; JDK 21). Commands, emulators and devices are in [prototypes/README.md](prototypes/README.md). The Share probe is a standalone JVM build: `cd prototypes && ./gradlew -p share-probe test`, see [its README](prototypes/share-probe/README.md). The P2 background prototype is `prototypes/background/` (`:background:app`, `:background:core`). The P4 update prototype is `prototypes/update/` (`:update:core`, `:update:tools`, `:update:data`, `:update:app`, `:update:wear`); its JVM tests: `./gradlew :update:core:test :update:tools:test`. The PC has 16 GB of RAM: run at most one emulator at a time, and use the Galaxy A14 5G as the phone.
-- Product test, coverage, lint and format commands: none yet. Add them here with the first product code.
+- Product commands, from `android/` with `ANDROID_HOME` set to `~/Android/Sdk`. The build stops on each warning:
+  - Format: `./gradlew ktlintCheck` (`ktlintFormat` repairs)
+  - Rules and Share, seconds: `./gradlew :core:test :share:test`
+  - Screens without a device, on Android 14 (Robolectric): `./gradlew :app:testDebugUnitTest`
+  - Android Lint: `./gradlew :app:lintDebug`
+  - Storage on a device: `./gradlew :app:connectedDebugAndroidTest`. It installs and removes `org.t1dy.app.debug` only.
+  - The owner's build: `./gradlew :app:installPersonal` (`org.t1dy.app.personal`, not debuggable). Never uninstall it or clear its data: it has the owner's login.
+  - No coverage gate yet.
+- Protected acceptance tests: the files `*AcceptanceTest.kt` in `android/`. Do not change an expectation without the owner's OK.
+- Never test a wrong password with the real Share: it can lock the owner's account. Use a fake `Transport`.
 - A critical change, as SPEC.md Terminology defines it, needs the owner's approval before merge (R-071).
 - Plans: `docs/plans/`. The next work is [docs/plans/first-phone-version.md](docs/plans/first-phone-version.md), approved on 2026-12-29. The approved design is [DESIGN.md](DESIGN.md). The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).
 - Docs for users: [README.md](README.md). Security policy: [.github/SECURITY.md](.github/SECURITY.md). Docs for developers: this file and SPEC.md. No operator docs yet.

@@ -41,6 +41,19 @@ public data class QuarantinedSample(
 public data class Intake(val accepted: List<Observation>, val quarantined: List<QuarantinedSample>) {
     public companion object {
         /** Sorts samples by the time rule of Q6: at most 5 minutes ahead of [now] is accepted. */
-        public fun of(source: SourceId, samples: List<SourceSample>, now: Instant): Intake = TODO()
+        public fun of(source: SourceId, samples: List<SourceSample>, now: Instant): Intake {
+            val accepted = mutableListOf<Observation>()
+            val quarantined = mutableListOf<QuarantinedSample>()
+            for (sample in samples) {
+                val time = sample.sampleTime
+                when {
+                    time == null -> quarantined += QuarantinedSample(source, sample, QuarantineReason.TIME_MISSING)
+                    Freshness.isTooFarAhead(time, now) ->
+                        quarantined += QuarantinedSample(source, sample, QuarantineReason.TIME_IN_FUTURE)
+                    else -> accepted += Observation(source, time, sample.glucose, sample.trend)
+                }
+            }
+            return Intake(accepted, quarantined)
+        }
     }
 }
