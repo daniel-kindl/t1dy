@@ -5,13 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import org.t1dy.app.R
 import org.t1dy.core.GlucoseUnit
 
@@ -97,9 +99,11 @@ private fun LogOutDialog(
 ) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(24.dp)
-    Dialog(onCancel) {
+    Dialog(onCancel, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
+                .padding(horizontal = EDGE)
+                .widthIn(max = 480.dp)
                 .clip(shape)
                 .background(palette.background)
                 .border(1.dp, palette.line, shape)
@@ -113,7 +117,7 @@ private fun LogOutDialog(
                 style = Type.body,
                 color = palette.muted,
             )
-            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                 Choice(stringResource(R.string.cancel), palette.background, palette.foreground, onCancel)
                 Choice(stringResource(R.string.log_out), palette.foreground, palette.background, onLogOut)
             }

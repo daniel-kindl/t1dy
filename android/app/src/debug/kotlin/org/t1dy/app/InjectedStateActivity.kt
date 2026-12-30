@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -14,6 +17,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.t1dy.app.ui.MainPage
+import org.t1dy.app.ui.SettingsPage
 import org.t1dy.app.ui.T1DyTheme
 import org.t1dy.core.ClockEvidence
 import org.t1dy.core.ClockReading
@@ -64,14 +68,22 @@ class InjectedStateActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val injected = Injected.valueOf(intent.getStringExtra("state") ?: Injected.IN_RANGE.name)
-        val unit = GlucoseUnit.valueOf(intent.getStringExtra("unit") ?: GlucoseUnit.MMOL_PER_LITER.name)
+        val firstUnit = GlucoseUnit.valueOf(intent.getStringExtra("unit") ?: GlucoseUnit.MMOL_PER_LITER.name)
         val clock = { ClockReading(Instant.now(), Duration.ofMillis(SystemClock.elapsedRealtime()), 1) }
         val monitor =
             ReadingMonitor(InjectedSource(injected), MemoryStore(injected, clock()), clock, MutableStateFlow(injected.online))
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { monitor.watch() } }
         setContent {
             val screen by monitor.screen.collectAsStateWithLifecycle()
-            T1DyTheme { MainPage(screen, unit, {}, {}, {}, {}) }
+            var unit by rememberSaveable { mutableStateOf(firstUnit) }
+            var inSettings by rememberSaveable { mutableStateOf(false) }
+            T1DyTheme {
+                if (inSettings) {
+                    SettingsPage("someone@example.com", unit, BuildConfig.VERSION_NAME, { unit = it }, {}, { inSettings = false })
+                } else {
+                    MainPage(screen, unit, { inSettings = true }, {}, {}, {})
+                }
+            }
         }
     }
 }
