@@ -2,10 +2,12 @@ package org.t1dy.share
 
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.t1dy.core.GlucoseSource
 import org.t1dy.core.SourceFailure
@@ -22,24 +24,31 @@ public class ShareSource(transport: Transport, private val account: ShareAccount
     private val oneAtATime = Mutex()
     private var session: Session? = null
 
-    override suspend fun latest(window: Duration): SourceResult =
-        oneAtATime.withLock {
-            val credentials = account.usableCredentials()
-            if (credentials == null) {
-                session = null
-                return SourceResult.Failed(SourceFailure.LOGIN_FAILED)
-            }
-            try {
-                withinDeadline { read(credentials, window) }
-            } catch (error: ShareException) {
-                if (error.problem.isAboutLogin) {
-                    session = null
-                    // Also when the app is hidden right now, or it would send the login again.
-                    withContext(NonCancellable) { account.markRejected(credentials) }
-                }
-                SourceResult.Failed(error.problem.toFailure())
-            }
+    /**
+     * The fetch runs on when the caller stops, for example because the app is hidden. Otherwise a
+     * rejection could get lost, and the next start would send the rejected login again.
+     */
+    override suspend fun latest(window: Duration): SourceResult {
+        val ownScope = CoroutineScope(currentCoroutineContext().minusKey(Job))
+        return ownScope.async { oneAtATime.withLock { fetch(window) } }.await()
+    }
+
+    private suspend fun fetch(window: Duration): SourceResult {
+        val credentials = account.usableCredentials()
+        if (credentials == null) {
+            session = null
+            return SourceResult.Failed(SourceFailure.LOGIN_FAILED)
         }
+        return try {
+            withinDeadline { read(credentials, window) }
+        } catch (error: ShareException) {
+            if (error.problem.isAboutLogin) {
+                session = null
+                account.markRejected(credentials)
+            }
+            SourceResult.Failed(error.problem.toFailure())
+        }
+    }
 
     /** Checks a login with Share and stores nothing. */
     public suspend fun check(credentials: Credentials): LoginResult =

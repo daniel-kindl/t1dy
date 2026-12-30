@@ -22,15 +22,18 @@ and can change or stop. The phone clock can be wrong.
 - A quarantined sample that arrives again with a time in order is accepted.
   Otherwise the readings from before a clock correction would stay hidden.
 - **Clock set back.** T1Dy stores the last trusted time together with the time
-  since the start of the phone. It counts from there, so an old reading does not
-  become current again. A difference of more than 1 minute shows "Phone clock
-  looks wrong", until the time in the answer of the server fits the clock to
-  1 minute. Without that time, a new reading that fits the clock has to do.
+  since the start of the phone. It counts from there, and this time never runs
+  backwards, so an old reading does not become current again. A difference of
+  more than 1 minute shows "Phone clock looks wrong".
+- **Clock corrected.** Only when the answer of the server shows that the trusted
+  time was ahead does T1Dy take the phone time again. Without a server time, a
+  new reading that fits the clock has to do.
 - **Slow clock.** After a sample more than 5 minutes ahead, or a server time more
   than 5 minutes ahead, no reading is current until an answer shows neither. This
   also holds offline and after a restart of the app.
 - **Restart of the phone.** The time since the start is lost, so a stored reading
   is not current until the source answers.
+- A fetch runs on when the app is hidden, so that a rejected login is not lost.
 - One limit of 30 seconds covers a whole fetch. The platform has no limit for a
   DNS lookup, so each request has its own thread that T1Dy can leave behind.
 

@@ -3,6 +3,7 @@ package org.t1dy.core
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -139,6 +140,67 @@ class ReadingMonitorTest {
             source.serve(NOW, answeredAt = NOW + minutes(2))
             restarted.refresh()
             assertIs<Screen.Current>(restarted.screen.value)
+        }
+
+    @Test
+    fun `an old reading stays old when the same answer comes again after a small step back`() =
+        runTest {
+            val monitor = monitor()
+            source.serve(NOW, answeredAt = NOW)
+            monitor.refresh()
+            val real = NOW + minutes(10) + seconds(30)
+            now = clockAt(real - seconds(50), afterBoot(10) + seconds(30))
+            monitor.evaluate()
+            assertIs<Screen.NoReading>(monitor.screen.value)
+            for (serverTime in listOf(real, null)) {
+                source.serve(NOW, serverTime)
+                monitor.refresh()
+                assertIs<Screen.NoReading>(monitor.screen.value)
+            }
+        }
+
+    @Test
+    fun `a clock that was ahead and is corrected gives the right age again`() =
+        runTest {
+            val monitor = monitor()
+            now = clockAt(NOW + seconds(55))
+            source.serve(NOW - minutes(1), answeredAt = NOW)
+            monitor.refresh()
+            now = clockAt(NOW + minutes(1), afterBoot(1))
+            source.serve(NOW - minutes(1), answeredAt = NOW + minutes(1))
+            monitor.refresh()
+            assertEquals(minutes(2), assertIs<Screen.Current>(monitor.screen.value).age)
+        }
+
+    @Test
+    fun `after a restart of the phone an answer without any time confirms nothing`() =
+        runTest {
+            source.serve(NOW, answeredAt = NOW)
+            monitor().refresh()
+            now = clockAt(NOW + minutes(5), seconds(40), bootCount = 2)
+            source.answer = { SourceResult.Samples(emptyList()) }
+            val restarted = monitor()
+            restarted.refresh()
+            assertIs<Screen.NoReading>(restarted.screen.value)
+        }
+
+    @Test
+    fun `a reading from a slow answer also leaves the screen at its limit`() =
+        runTest {
+            val clock = { clockAt(NOW + Duration.ofMillis(currentTime), Duration.ofHours(5) + Duration.ofMillis(currentTime)) }
+            source.answer = {
+                delay(100)
+                val sampleTime = NOW + Duration.ofMillis(100) - minutes(10) + Duration.ofMillis(200)
+                SourceResult.Samples(listOf(SourceSample(sampleTime, mg(115), Trend.FLAT)))
+            }
+            val monitor = ReadingMonitor(source, store, clock, MutableStateFlow(true))
+            backgroundScope.launch { monitor.watch() }
+            advanceTimeBy(300)
+            runCurrent()
+            assertIs<Screen.Current>(monitor.screen.value)
+            advanceTimeBy(1)
+            runCurrent()
+            assertIs<Screen.NoReading>(monitor.screen.value)
         }
 
     @Test

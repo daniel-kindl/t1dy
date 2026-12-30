@@ -5,8 +5,8 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +32,7 @@ public class ReadingMonitor(
     public val screen: StateFlow<Screen> = mutableScreen.asStateFlow()
 
     private val oneAtATime = Mutex()
+    private val answers = Channel<Unit>(Channel.CONFLATED)
     private var loaded = false
     private var evidence = ClockEvidence.NONE
     private var newest: Observation? = null
@@ -50,11 +51,11 @@ public class ReadingMonitor(
         coroutineScope {
             // What the source said before the app was hidden says nothing about now.
             lastResult = null
-            load()
             launch {
                 while (true) {
                     evaluate()
-                    delay(untilNextChange())
+                    // An answer can bring a reading that stops being current sooner.
+                    withTimeoutOrNull(untilNextChange()) { answers.receive() }
                 }
             }
             while (true) {
@@ -78,6 +79,7 @@ public class ReadingMonitor(
                         withContext(NonCancellable) { keep(result) }
                 }
             evaluate()
+            answers.trySend(Unit)
         }
 
     /** Decides the screen again for the time now, without the source. */
@@ -124,10 +126,6 @@ public class ReadingMonitor(
         return LastResult.Answered(timeMissing = intake.quarantined.any { it.reason == QuarantineReason.TIME_MISSING })
     }
 
-    /**
-     * A clock that went back is trusted again only when the server agrees with it. When the server sends
-     * no time, a new reading that fits the clock has to do.
-     */
     private fun judgeClock(
         intake: Intake,
         now: ClockReading,
@@ -137,14 +135,30 @@ public class ReadingMonitor(
         val slow = serverTime != null && Freshness.isTooFarAhead(serverTime, now.wall)
         val nothingNew = intake.accepted.isEmpty() && serverTime == null
         val futureSample = fromFuture || slow || (nothingNew && evidence.futureSample)
-        val confirmed =
-            if (serverTime != null) {
-                serverTime <= now.wall + ClockCheck.TOLERANCE
-            } else {
-                hasNewCurrentReading(intake, now.wall)
-            }
-        val inOrder = !ClockCheck.wentBack(evidence.reference, now) || confirmed
-        return ClockEvidence(if (!futureSample && inOrder) now else evidence.reference, futureSample)
+        val time = if (futureSample) null else trustedTime(intake, now, serverTime)
+        return ClockEvidence(if (time == null) evidence.reference else now.copy(wall = time), futureSample)
+    }
+
+    /**
+     * The time that the next ages count from, or null when nothing confirms the phone clock.
+     * It never runs backwards, or an old reading could become current again. The one exception is
+     * a time that was ahead before: then the server, or a new reading, shows that the clock is right now.
+     */
+    private fun trustedTime(
+        intake: Intake,
+        now: ClockReading,
+        serverTime: Instant?,
+    ): Instant? {
+        val reference = evidence.reference
+        val known = ClockCheck.latestPossible(reference, now)
+        val sameBoot = reference == null || reference.bootCount == now.bootCount
+        val inOrder = !ClockCheck.wentBack(reference, now)
+        return when {
+            serverTime != null && known > serverTime + LONGEST_ANSWER -> maxOf(now.wall, serverTime)
+            inOrder && (sameBoot || serverTime != null) -> known
+            serverTime == null && hasNewCurrentReading(intake, now.wall) -> now.wall
+            else -> null
+        }
     }
 
     private fun hasNewCurrentReading(intake: Intake, now: Instant): Boolean {
@@ -155,6 +169,9 @@ public class ReadingMonitor(
 
     public companion object {
         public val INTERVAL: Duration = Duration.ofMinutes(5)
+
+        /** An answer older than this counts as no answer, so the server time is at most this old. */
+        private val LONGEST_ANSWER: Duration = Duration.ofSeconds(30)
 
         /** How late the age can be on the screen. */
         private val TICK = 1.seconds

@@ -169,6 +169,24 @@ class MainViewModelTest {
         }
 
     @Test
+    fun `a logout ends a login that still runs`() =
+        runTest(main) {
+            login.saved = Credentials("anna", "old")
+            val result = CompletableDeferred<LoginResult>()
+            val viewModel = viewModel { result.await() }
+            runCurrent()
+            viewModel.logIn("anna", "new")
+            runCurrent()
+            viewModel.logOut()
+            runCurrent()
+            result.complete(LoginResult.ACCEPTED)
+            runCurrent()
+            assertNull(login.saved)
+            assertEquals(Page.LOGIN, viewModel.state.value.page)
+            assertEquals(false, viewModel.state.value.loggingIn)
+        }
+
+    @Test
     fun `the unit is mmol per liter until the person changes it`() =
         runTest(main) {
             assertEquals(GlucoseUnit.MMOL_PER_LITER, viewModel().state.value.unit)

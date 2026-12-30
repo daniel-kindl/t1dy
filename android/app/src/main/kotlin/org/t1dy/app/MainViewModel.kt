@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,7 @@ class MainViewModel(
     val state: StateFlow<AppState> = mutableState.asStateFlow()
     val screen: StateFlow<Screen> = monitor.screen
     private var refreshing: Job? = null
+    private var loggingIn: Job? = null
 
     init {
         viewModelScope.launch {
@@ -63,7 +65,7 @@ class MainViewModel(
     fun logIn(username: String, password: String) {
         if (state.value.loggingIn) return
         mutableState.update { it.copy(loggingIn = true, loginError = null) }
-        viewModelScope.launch {
+        loggingIn = viewModelScope.launch {
             val credentials = Credentials(username.trim(), password)
             val error = checkLogin(credentials).toError()
             if (error == null) {
@@ -78,8 +80,10 @@ class MainViewModel(
 
     fun logOut() {
         viewModelScope.launch {
+            // A login that still runs would store itself after the logout.
+            loggingIn?.cancelAndJoin()
             login.delete()
-            mutableState.update { it.copy(username = null, page = Page.LOGIN, loginError = null) }
+            mutableState.update { it.copy(username = null, page = Page.LOGIN, loggingIn = false, loginError = null) }
         }
     }
 

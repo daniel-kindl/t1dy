@@ -98,25 +98,30 @@ class HttpTransportTest {
 
     @Test
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun `a rejection is stored also when the app is hidden meanwhile`() =
+    fun `a rejection is stored also when the app is hidden before the answer`() =
         runTest {
-            val stored = CompletableDeferred<Unit>()
+            val answered = CompletableDeferred<Unit>()
             var rejected = false
             val account =
                 object : ShareAccount {
                     override suspend fun usableCredentials() = Credentials("a", "b")
 
                     override suspend fun markRejected(credentials: Credentials) {
-                        stored.await()
                         rejected = true
                     }
                 }
-            val source = ShareSource({ _, _, _ -> HttpAnswer(500, """{"Code":"AccountPasswordInvalid"}""") }, account)
+            val transport =
+                Transport { _, _, _ ->
+                    answered.await()
+                    HttpAnswer(500, """{"Code":"AccountPasswordInvalid"}""")
+                }
+            val source = ShareSource(transport, account)
             val fetch = launch { source.latest(Duration.ofHours(3)) }
             runCurrent()
             fetch.cancel()
-            stored.complete(Unit)
             fetch.join()
+            answered.complete(Unit)
+            runCurrent()
             assertTrue(rejected)
         }
 
