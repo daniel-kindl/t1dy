@@ -1,5 +1,6 @@
 package org.t1dy.share
 
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -9,7 +10,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
  * Talks to the Share server outside the US.
@@ -24,7 +24,11 @@ public class HttpTransport internal constructor(
 ) : Transport {
     public constructor() : this(OUTSIDE_US, newThreads())
 
-    override suspend fun post(endpoint: String, query: Map<String, String>, body: String): HttpAnswer =
+    override suspend fun post(
+        endpoint: String,
+        query: Map<String, String>,
+        body: String,
+    ): HttpAnswer =
         suspendCancellableCoroutine { continuation ->
             val exchange = Exchange(address(endpoint, query), body)
             // Closing a connection can block too.
@@ -38,12 +42,18 @@ public class HttpTransport internal constructor(
             }
         }
 
-    private fun address(endpoint: String, query: Map<String, String>): String {
+    private fun address(
+        endpoint: String,
+        query: Map<String, String>,
+    ): String {
         val parameters = query.map { (name, value) -> "$name=${URLEncoder.encode(value, Charsets.UTF_8)}" }
         return baseUrl + endpoint + if (query.isEmpty()) "" else parameters.joinToString("&", prefix = "?")
     }
 
-    private class Exchange(private val address: String, private val body: String) {
+    private class Exchange(
+        private val address: String,
+        private val body: String,
+    ) {
         @Volatile private var connection: HttpURLConnection? = null
 
         @Volatile private var stopped = false
@@ -87,7 +97,6 @@ public class HttpTransport internal constructor(
         /** 3 hours of readings need about 5 kB. */
         private const val MAX_ANSWER_BYTES = 1_000_000
 
-        fun newThreads(): ExecutorService =
-            Executors.newCachedThreadPool { work -> Thread(work, "share").apply { isDaemon = true } }
+        fun newThreads(): ExecutorService = Executors.newCachedThreadPool { work -> Thread(work, "share").apply { isDaemon = true } }
     }
 }

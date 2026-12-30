@@ -1,12 +1,5 @@
 package org.t1dy.share
 
-import java.io.IOException
-import java.time.Duration
-import java.time.Instant
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import org.t1dy.core.GlucoseSource
 import org.t1dy.core.Intake
@@ -16,6 +9,13 @@ import org.t1dy.core.SourceId
 import org.t1dy.core.SourceResult
 import org.t1dy.core.SourceSample
 import org.t1dy.core.Trend
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 private const val ACCOUNT = "11111111-2222-3333-4444-555555555555"
 private const val SESSION = "66666666-7777-8888-9999-000000000000"
@@ -23,13 +23,19 @@ private const val NOBODY = "00000000-0000-0000-0000-000000000000"
 private const val SAMPLE_MILLIS = 1_767_571_500_000
 private val WINDOW: Duration = Duration.ofHours(3)
 
-private class ScriptedTransport(vararg answers: HttpAnswer) : Transport {
+private class ScriptedTransport(
+    vararg answers: HttpAnswer,
+) : Transport {
     val answers = ArrayDeque(answers.toList())
     val endpoints = mutableListOf<String>()
     val queries = mutableListOf<Map<String, String>>()
     val bodies = mutableListOf<String>()
 
-    override suspend fun post(endpoint: String, query: Map<String, String>, body: String): HttpAnswer {
+    override suspend fun post(
+        endpoint: String,
+        query: Map<String, String>,
+        body: String,
+    ): HttpAnswer {
         endpoints += endpoint.substringAfterLast('/')
         queries += query
         bodies += body
@@ -37,8 +43,9 @@ private class ScriptedTransport(vararg answers: HttpAnswer) : Transport {
     }
 }
 
-private class FakeAccount(var credentials: Credentials? = Credentials("synthetic-user", "synthetic-password")) :
-    ShareAccount {
+private class FakeAccount(
+    var credentials: Credentials? = Credentials("synthetic-user", "synthetic-password"),
+) : ShareAccount {
     var rejected = false
 
     override suspend fun usableCredentials() = credentials.takeUnless { rejected }
@@ -50,21 +57,24 @@ private class FakeAccount(var credentials: Credentials? = Credentials("synthetic
 
 private fun ok(body: String) = HttpAnswer(200, body)
 
-private fun error(code: String, message: String = "synthetic") =
-    HttpAnswer(500, """{"Code":"$code","Message":"$message"}""")
+private fun error(
+    code: String,
+    message: String = "synthetic",
+) = HttpAnswer(500, """{"Code":"$code","Message":"$message"}""")
 
 private val login = arrayOf(ok("\"$ACCOUNT\""), ok("\"$SESSION\""))
 
-private fun reading(time: String = "Date($SAMPLE_MILLIS+0100)", value: String = "123", trend: String = "\"Flat\"") =
-    """{"WT":"$time","ST":"$time","DT":"$time","Value":$value,"Trend":$trend}"""
+private fun reading(
+    time: String = "Date($SAMPLE_MILLIS+0100)",
+    value: String = "123",
+    trend: String = "\"Flat\"",
+) = """{"WT":"$time","ST":"$time","DT":"$time","Value":$value,"Trend":$trend}"""
 
 /** Protected acceptance test: the Share adapter behind the source interface (AC-001, AC-038). */
 class ShareAcceptanceTest {
-    private suspend fun result(vararg answers: HttpAnswer) =
-        ShareSource(ScriptedTransport(*answers), FakeAccount()).latest(WINDOW)
+    private suspend fun result(vararg answers: HttpAnswer) = ShareSource(ScriptedTransport(*answers), FakeAccount()).latest(WINDOW)
 
-    private suspend fun failure(vararg answers: HttpAnswer) =
-        assertIs<SourceResult.Failed>(result(*answers)).failure
+    private suspend fun failure(vararg answers: HttpAnswer) = assertIs<SourceResult.Failed>(result(*answers)).failure
 
     private suspend fun samples(body: String) = assertIs<SourceResult.Samples>(result(*login, ok(body))).samples
 

@@ -1,10 +1,5 @@
 package org.t1dy.core
 
-import java.time.Duration
-import java.time.Instant
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,11 +9,18 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** Protected acceptance test: injected failures under virtual time (AC-001, AC-038, AC-042). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReadingMonitorAcceptanceTest {
-    private class ScriptedSource(override val id: SourceId = SOURCE) : GlucoseSource {
+    private class ScriptedSource(
+        override val id: SourceId = SOURCE,
+    ) : GlucoseSource {
         var answer: suspend () -> SourceResult = { SourceResult.Samples(emptyList()) }
         var calls = 0
 
@@ -33,7 +35,10 @@ class ReadingMonitorAcceptanceTest {
         val quarantined = mutableSetOf<QuarantinedSample>()
         var evidence = ClockEvidence.NONE
 
-        override suspend fun add(intake: Intake, receivedAt: Instant) {
+        override suspend fun add(
+            intake: Intake,
+            receivedAt: Instant,
+        ) {
             intake.accepted.forEach { observations.putIfAbsent(it.sampleTime, it) }
             quarantined += intake.quarantined
         }
@@ -49,7 +54,9 @@ class ReadingMonitorAcceptanceTest {
         }
     }
 
-    private class Phone(private val scope: TestScope) {
+    private class Phone(
+        private val scope: TestScope,
+    ) {
         val source = ScriptedSource()
         val store = MemoryStore()
         val online = MutableStateFlow(true)
@@ -175,8 +182,17 @@ class ReadingMonitorAcceptanceTest {
             phone.serveReading(-minutes(5) - seconds(1))
             phone.open()
             assertEquals(NoReadingCause.CLOCK_WRONG, phone.cause())
-            assertEquals(QuarantineReason.TIME_IN_FUTURE, phone.store.quarantined.single().reason)
-            assertEquals(emptyList(), phone.store.observations.values.toList())
+            assertEquals(
+                QuarantineReason.TIME_IN_FUTURE,
+                phone.store.quarantined
+                    .single()
+                    .reason,
+            )
+            assertEquals(
+                emptyList(),
+                phone.store.observations.values
+                    .toList(),
+            )
         }
 
     @Test

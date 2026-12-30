@@ -1,7 +1,5 @@
 package org.t1dy.share
 
-import java.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -13,12 +11,21 @@ import org.t1dy.core.GlucoseSource
 import org.t1dy.core.SourceFailure
 import org.t1dy.core.SourceId
 import org.t1dy.core.SourceResult
+import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Reads the owner's readings from Dexcom Share. */
-public class ShareSource(transport: Transport, private val account: ShareAccount) : GlucoseSource {
+public class ShareSource(
+    transport: Transport,
+    private val account: ShareAccount,
+) : GlucoseSource {
     override val id: SourceId = ID
 
-    private class Session(val credentials: Credentials, val accountId: String, val sessionId: String)
+    private class Session(
+        val credentials: Credentials,
+        val accountId: String,
+        val sessionId: String,
+    )
 
     private val api = ShareApi(transport)
     private val oneAtATime = Mutex()
@@ -59,7 +66,10 @@ public class ShareSource(transport: Transport, private val account: ShareAccount
             error.problem.toLoginResult()
         }
 
-    private suspend fun read(credentials: Credentials, window: Duration): SourceResult.Samples {
+    private suspend fun read(
+        credentials: Credentials,
+        window: Duration,
+    ): SourceResult.Samples {
         val current = session?.takeIf { it.credentials == credentials } ?: newSession(credentials)
         session = current
         return try {

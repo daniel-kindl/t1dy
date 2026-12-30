@@ -13,11 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -33,6 +28,11 @@ import org.t1dy.core.Observation
 import org.t1dy.core.Screen
 import org.t1dy.core.SourceId
 import org.t1dy.core.Trend
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import java.util.TimeZone
 
 private val NOW: Instant = Instant.parse("2026-01-05T09:41:00Z")
 
@@ -50,31 +50,42 @@ class MainPageTest {
         Locale.setDefault(Locale.US)
     }
 
-    private fun reading(minutesOld: Long, value: Int = 115, trend: Trend = Trend.FLAT) =
-        Observation(SourceId("test"), NOW - Duration.ofMinutes(minutesOld), MilligramsPerDeciliter(value), trend)
+    private fun reading(
+        minutesOld: Long,
+        value: Int = 115,
+        trend: Trend = Trend.FLAT,
+    ) = Observation(SourceId("test"), NOW - Duration.ofMinutes(minutesOld), MilligramsPerDeciliter(value), trend)
 
-    private fun current(value: Int, trend: Trend = Trend.FLAT, offline: Boolean = false) =
-        reading(2, value, trend).let { Screen.Current(it, Duration.ofMinutes(2), offline, NOW, listOf(reading(7), it)) }
+    private fun current(
+        value: Int,
+        trend: Trend = Trend.FLAT,
+        offline: Boolean = false,
+    ) = reading(2, value, trend).let { Screen.Current(it, Duration.ofMinutes(2), offline, NOW, listOf(reading(7), it)) }
 
-    private fun noReading(cause: NoReadingCause, last: Observation? = reading(14)) =
-        Screen.NoReading(cause, last, last?.let { Duration.ofMinutes(14) }, NOW, listOfNotNull(last))
+    private fun noReading(
+        cause: NoReadingCause,
+        last: Observation? = reading(14),
+    ) = Screen.NoReading(cause, last, last?.let { Duration.ofMinutes(14) }, NOW, listOfNotNull(last))
 
-    private fun show(screen: Screen, unit: GlucoseUnit = GlucoseUnit.MMOL_PER_LITER, fontScale: Float = 1f) =
-        compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                T1DyTheme {
-                    MainPage(
-                        screen,
-                        unit,
-                        onSettings = { clicks += "settings" },
-                        onLogIn = { clicks += "log in" },
-                        onClockSettings = { clicks += "clock" },
-                        onCheckAgain = { clicks += "check" },
-                    )
-                }
+    private fun show(
+        screen: Screen,
+        unit: GlucoseUnit = GlucoseUnit.MMOL_PER_LITER,
+        fontScale: Float = 1f,
+    ) = compose.setContent {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            T1DyTheme {
+                MainPage(
+                    screen,
+                    unit,
+                    onSettings = { clicks += "settings" },
+                    onLogIn = { clicks += "log in" },
+                    onClockSettings = { clicks += "clock" },
+                    onCheckAgain = { clicks += "check" },
+                )
             }
         }
+    }
 
     @Test
     fun `the value, unit, trend and age are first and visible`() {

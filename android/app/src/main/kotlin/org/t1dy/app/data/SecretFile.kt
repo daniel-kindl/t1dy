@@ -17,7 +17,9 @@ import javax.crypto.spec.GCMParameterSpec
  * never leaves the phone, encrypts it with AES-256-GCM. The file name is authenticated, so
  * one secret cannot take the place of another.
  */
-class SecretFile(private val file: File) {
+class SecretFile(
+    private val file: File,
+) {
     private val keyAlias = "t1dy-${file.name}"
     private val atomicFile = AtomicFile(file)
 

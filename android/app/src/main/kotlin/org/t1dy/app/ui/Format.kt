@@ -2,6 +2,12 @@ package org.t1dy.app.ui
 
 import android.content.Context
 import android.text.format.DateFormat
+import org.t1dy.app.R
+import org.t1dy.core.GlucoseBand
+import org.t1dy.core.GlucoseUnit
+import org.t1dy.core.MilligramsPerDeciliter
+import org.t1dy.core.Observation
+import org.t1dy.core.Trend
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -10,18 +16,15 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
-import org.t1dy.app.R
-import org.t1dy.core.GlucoseBand
-import org.t1dy.core.GlucoseUnit
-import org.t1dy.core.MilligramsPerDeciliter
-import org.t1dy.core.Observation
-import org.t1dy.core.Trend
 
 private const val MINUTES_SHOWN_UP_TO = 120L
 private const val HOURS_SHOWN_UP_TO = 48L
 
 /** Text of values, times and durations, in the language and formats of the phone. */
-class Format(private val context: Context, private val unit: GlucoseUnit) {
+class Format(
+    private val context: Context,
+    private val unit: GlucoseUnit,
+) {
     private val locale: Locale = context.resources.configuration.locales[0]
     private val zone: ZoneId = ZoneId.systemDefault()
 
@@ -46,7 +49,10 @@ class Format(private val context: Context, private val unit: GlucoseUnit) {
         return DateTimeFormatter.ofPattern(pattern, locale).format(instant.atZone(zone))
     }
 
-    fun last(observation: Observation, now: Instant): String {
+    fun last(
+        observation: Observation,
+        now: Instant,
+    ): String {
         val date = LocalDate.ofInstant(observation.sampleTime, zone)
         val value = value(observation.glucose)
         val time = time(observation.sampleTime)

@@ -1,8 +1,8 @@
 package org.t1dy.app
 
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 /** The dependency directions of R-042 (AC-042). The modules :core and :share cannot see Android at all. */
 class ArchitectureTest {
@@ -16,12 +16,14 @@ class ArchitectureTest {
             "src/main/kotlin/org/t1dy/app/platform" to listOf("org.t1dy.app.ui", "org.t1dy.app.data", "org.t1dy.share"),
         )
 
-    private fun violations(source: String, packages: List<String>) =
-        Regex("""^import (\S+)""", RegexOption.MULTILINE)
-            .findAll(source)
-            .map { it.groupValues[1] }
-            .filter { name -> packages.any { name.startsWith("$it.") } }
-            .toList()
+    private fun violations(
+        source: String,
+        packages: List<String>,
+    ) = Regex("""^import (\S+)""", RegexOption.MULTILINE)
+        .findAll(source)
+        .map { it.groupValues[1] }
+        .filter { name -> packages.any { name.startsWith("$it.") } }
+        .toList()
 
     @Test
     fun `no file imports a forbidden package`() {

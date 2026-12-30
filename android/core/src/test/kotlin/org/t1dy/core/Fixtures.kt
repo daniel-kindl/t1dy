@@ -15,10 +15,20 @@ operator fun Duration.unaryMinus(): Duration = negated()
 fun mg(value: Int) = MilligramsPerDeciliter(value)
 
 /** A sample that is [age] old at [NOW]. A negative age is ahead of the phone clock. */
-fun sample(age: Duration, value: Int = 115, trend: Trend = Trend.FLAT) = SourceSample(NOW - age, mg(value), trend)
+fun sample(
+    age: Duration,
+    value: Int = 115,
+    trend: Trend = Trend.FLAT,
+) = SourceSample(NOW - age, mg(value), trend)
 
-fun observation(age: Duration, value: Int = 115) = Observation(SOURCE, NOW - age, mg(value), Trend.FLAT)
+fun observation(
+    age: Duration,
+    value: Int = 115,
+) = Observation(SOURCE, NOW - age, mg(value), Trend.FLAT)
 
 /** The phone clocks at [wall], [sinceBoot] after a boot. */
-fun clockAt(wall: Instant, sinceBoot: Duration = Duration.ofHours(5), bootCount: Int = 1) =
-    ClockReading(wall, sinceBoot, bootCount)
+fun clockAt(
+    wall: Instant,
+    sinceBoot: Duration = Duration.ofHours(5),
+    bootCount: Int = 1,
+) = ClockReading(wall, sinceBoot, bootCount)

@@ -1,8 +1,5 @@
 package org.t1dy.share
 
-import java.io.IOException
-import java.time.Duration
-import java.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -17,6 +14,9 @@ import org.t1dy.core.MilligramsPerDeciliter
 import org.t1dy.core.SourceResult
 import org.t1dy.core.SourceSample
 import org.t1dy.core.Trend
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
 
 internal enum class ShareProblem {
     WRONG_LOGIN,
@@ -32,13 +32,17 @@ internal enum class ShareProblem {
 }
 
 /** Has only the kind of the problem: never an answer, an address or an ID. */
-internal class ShareException(val problem: ShareProblem) : Exception(problem.name)
+internal class ShareException(
+    val problem: ShareProblem,
+) : Exception(problem.name)
 
 /**
  * The requests of the unofficial Share API. Dexcom has no contract for them; the facts come
  * from the pydexcom client (github.com/gagebenne/pydexcom, commit 3447aa0) and the P1 record.
  */
-internal class ShareApi(private val transport: Transport) {
+internal class ShareApi(
+    private val transport: Transport,
+) {
     suspend fun findAccount(credentials: Credentials): String =
         id(
             call(
@@ -51,7 +55,10 @@ internal class ShareApi(private val transport: Transport) {
             ).content,
         )
 
-    suspend fun startSession(accountId: String, password: String): String =
+    suspend fun startSession(
+        accountId: String,
+        password: String,
+    ): String =
         id(
             call(
                 "General/LoginPublisherAccountById",
@@ -63,7 +70,10 @@ internal class ShareApi(private val transport: Transport) {
             ).content,
         )
 
-    suspend fun readings(sessionId: String, window: Duration): SourceResult.Samples {
+    suspend fun readings(
+        sessionId: String,
+        window: Duration,
+    ): SourceResult.Samples {
         val minutes = window.toMinutes()
         val query =
             mapOf(
@@ -80,7 +90,10 @@ internal class ShareApi(private val transport: Transport) {
         return SourceResult.Samples(samples, answer.date)
     }
 
-    private class Answer(val content: JsonElement, val date: Instant?)
+    private class Answer(
+        val content: JsonElement,
+        val date: Instant?,
+    )
 
     private suspend fun call(
         endpoint: String,
@@ -105,15 +118,22 @@ internal class ShareApi(private val transport: Transport) {
             null
         }
 
-    private fun problem(status: Int, error: JsonObject?): ShareProblem {
+    private fun problem(
+        status: Int,
+        error: JsonObject?,
+    ): ShareProblem {
         val code = error?.text("Code")
         val cannotLogIn = code == "SSO_InternalError" && error.text("Message").orEmpty().contains("Cannot Authenticate")
         return when {
             // A login problem wins over the status, so a locked account never counts as a busy server.
             code == "SSO_AuthenticateMaxAttemptsExceeded" -> ShareProblem.LOCKED
+
             code == "AccountPasswordInvalid" || cannotLogIn -> ShareProblem.WRONG_LOGIN
+
             status == TOO_MANY_REQUESTS -> ShareProblem.BUSY
+
             code == "SessionIdNotFound" || code == "SessionNotValid" -> ShareProblem.SESSION_ENDED
+
             else -> ShareProblem.SERVER
         }
     }

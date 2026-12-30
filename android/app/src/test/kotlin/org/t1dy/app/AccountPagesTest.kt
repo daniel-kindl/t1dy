@@ -30,10 +30,12 @@ class AccountPagesTest {
 
     private val calls = mutableListOf<String>()
 
-    private fun showLogin(busy: Boolean = false, error: LoginError? = null) =
-        compose.setContent {
-            T1DyTheme { LoginPage("", busy, error) { username, password -> calls += "$username/$password" } }
-        }
+    private fun showLogin(
+        busy: Boolean = false,
+        error: LoginError? = null,
+    ) = compose.setContent {
+        T1DyTheme { LoginPage("", busy, error) { username, password -> calls += "$username/$password" } }
+    }
 
     private fun showSettings() =
         compose.setContent {

@@ -46,7 +46,12 @@ import org.t1dy.app.LoginError
 import org.t1dy.app.R
 
 @Composable
-fun LoginPage(username: String, busy: Boolean, error: LoginError?, onLogIn: (String, String) -> Unit) {
+fun LoginPage(
+    username: String,
+    busy: Boolean,
+    error: LoginError?,
+    onLogIn: (String, String) -> Unit,
+) {
     val name = rememberTextFieldState(username)
     // Not saveable: the system would write it to the saved state of the app.
     val password = remember { TextFieldState() }
@@ -117,7 +122,10 @@ fun Title(text: String) {
 }
 
 @Composable
-fun FieldLabel(text: String, modifier: Modifier = Modifier) {
+fun FieldLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(text, modifier.padding(top = 16.dp, bottom = 8.dp), style = Type.label, color = LocalPalette.current.muted)
 }
 

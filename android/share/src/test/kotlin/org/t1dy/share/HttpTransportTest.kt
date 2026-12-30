@@ -1,6 +1,17 @@
 package org.t1dy.share
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
+import org.t1dy.core.SourceFailure
+import org.t1dy.core.SourceResult
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -17,26 +28,18 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeoutOrNull
-import org.t1dy.core.SourceFailure
-import org.t1dy.core.SourceResult
 
 class HttpTransportTest {
     private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     private val requests = mutableListOf<String>()
 
-    private fun transport(port: Int = server.address.port) =
-        HttpTransport("http://127.0.0.1:$port/", HttpTransport.newThreads())
+    private fun transport(port: Int = server.address.port) = HttpTransport("http://127.0.0.1:$port/", HttpTransport.newThreads())
 
-    private fun serve(status: Int, body: String, headers: Map<String, String> = emptyMap()) {
+    private fun serve(
+        status: Int,
+        body: String,
+        headers: Map<String, String> = emptyMap(),
+    ) {
         server.createContext("/") { exchange ->
             requests += "${exchange.requestMethod} ${exchange.requestURI} ${exchange.requestBody.readBytes().decodeToString()}"
             headers.forEach(exchange.responseHeaders::add)

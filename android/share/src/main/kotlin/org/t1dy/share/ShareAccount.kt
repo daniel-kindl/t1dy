@@ -1,9 +1,11 @@
 package org.t1dy.share
 
 /** The owner's own Dexcom login. [toString] never shows it. */
-public class Credentials(public val username: String, public val password: String) {
-    override fun equals(other: Any?): Boolean =
-        other is Credentials && other.username == username && other.password == password
+public class Credentials(
+    public val username: String,
+    public val password: String,
+) {
+    override fun equals(other: Any?): Boolean = other is Credentials && other.username == username && other.password == password
 
     override fun hashCode(): Int = username.hashCode()
 

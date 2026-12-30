@@ -19,7 +19,9 @@ public sealed interface SourceResult {
         val answeredAt: Instant? = null,
     ) : SourceResult
 
-    public data class Failed(val failure: SourceFailure) : SourceResult
+    public data class Failed(
+        val failure: SourceFailure,
+    ) : SourceResult
 }
 
 /** A replaceable source of glucose readings (R-001). A failure is a result, never an exception. */

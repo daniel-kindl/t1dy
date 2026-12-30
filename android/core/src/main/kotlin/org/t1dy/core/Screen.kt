@@ -22,7 +22,10 @@ public sealed interface Screen {
     public val history: List<Observation>
 
     /** No answer yet and nothing stored that is current. */
-    public data class Loading(override val asOf: Instant, override val history: List<Observation>) : Screen
+    public data class Loading(
+        override val asOf: Instant,
+        override val history: List<Observation>,
+    ) : Screen
 
     public data class Current(
         val reading: Observation,
@@ -42,7 +45,9 @@ public sealed interface Screen {
     ) : Screen
 
     /** The source answers, but has never had a reading. */
-    public data class NeverHadReading(override val asOf: Instant) : Screen {
+    public data class NeverHadReading(
+        override val asOf: Instant,
+    ) : Screen {
         override val history: List<Observation> get() = emptyList()
     }
 }
@@ -59,9 +64,13 @@ public data class ScreenInputs(
 /** The end of the last try to reach the source. */
 public sealed interface LastResult {
     /** [timeMissing]: at least one sample had no time. */
-    public data class Answered(val timeMissing: Boolean) : LastResult
+    public data class Answered(
+        val timeMissing: Boolean,
+    ) : LastResult
 
-    public data class Failed(val failure: SourceFailure) : LastResult
+    public data class Failed(
+        val failure: SourceFailure,
+    ) : LastResult
 }
 
 public object ScreenRules {
@@ -76,24 +85,45 @@ public object ScreenRules {
         val history = observations.filter { it.sampleTime in shown }.sortedBy { it.sampleTime }
         val newest = observations.maxByOrNull { it.sampleTime }
 
-        fun noReading(cause: NoReadingCause, ageKnown: Boolean = true) =
-            Screen.NoReading(
-                cause = cause,
-                last = newest,
-                age = newest?.takeIf { ageKnown }?.let { Freshness.age(it.sampleTime, asOf) },
-                asOf = asOf,
-                history = history,
-            )
+        fun noReading(
+            cause: NoReadingCause,
+            ageKnown: Boolean = true,
+        ) = Screen.NoReading(
+            cause = cause,
+            last = newest,
+            age = newest?.takeIf { ageKnown }?.let { Freshness.age(it.sampleTime, asOf) },
+            asOf = asOf,
+            history = history,
+        )
 
         return when {
-            clockWrong -> noReading(NoReadingCause.CLOCK_WRONG, ageKnown = isTimeKnown(clock, now))
-            newest != null && isTimeKnown(clock, now) && Freshness.isCurrent(newest.sampleTime, asOf) ->
+            clockWrong -> {
+                noReading(NoReadingCause.CLOCK_WRONG, ageKnown = isTimeKnown(clock, now))
+            }
+
+            newest != null && isTimeKnown(clock, now) && Freshness.isCurrent(newest.sampleTime, asOf) -> {
                 Screen.Current(newest, Freshness.age(newest.sampleTime, asOf), !online, asOf, history)
-            !online -> noReading(NoReadingCause.OFFLINE)
-            lastResult == null -> Screen.Loading(asOf, history)
-            lastResult is LastResult.Failed -> noReading(lastResult.failure.toCause())
-            newest == null && !(lastResult as LastResult.Answered).timeMissing -> Screen.NeverHadReading(asOf)
-            else -> noReading(NoReadingCause.UNKNOWN)
+            }
+
+            !online -> {
+                noReading(NoReadingCause.OFFLINE)
+            }
+
+            lastResult == null -> {
+                Screen.Loading(asOf, history)
+            }
+
+            lastResult is LastResult.Failed -> {
+                noReading(lastResult.failure.toCause())
+            }
+
+            newest == null && !(lastResult as LastResult.Answered).timeMissing -> {
+                Screen.NeverHadReading(asOf)
+            }
+
+            else -> {
+                noReading(NoReadingCause.UNKNOWN)
+            }
         }
     }
 
@@ -101,8 +131,10 @@ public object ScreenRules {
      * Only in the same boot does T1Dy know how much time passed since the clock was in order.
      * After a restart, a stored reading is not current until the source confirms the time.
      */
-    private fun isTimeKnown(clock: ClockEvidence, now: ClockReading) =
-        !clock.futureSample && clock.reference?.bootCount == now.bootCount
+    private fun isTimeKnown(
+        clock: ClockEvidence,
+        now: ClockReading,
+    ) = !clock.futureSample && clock.reference?.bootCount == now.bootCount
 
     private fun SourceFailure.toCause() =
         when (this) {

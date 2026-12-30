@@ -16,10 +16,16 @@ public enum class Trend {
 
 /** Where a reading came from. Identity of a reading is its source and its sample time (Q6). */
 @JvmInline
-public value class SourceId(public val value: String)
+public value class SourceId(
+    public val value: String,
+)
 
 /** A reading as a source delivered it, before the time check. */
-public data class SourceSample(val sampleTime: Instant?, val glucose: MilligramsPerDeciliter, val trend: Trend)
+public data class SourceSample(
+    val sampleTime: Instant?,
+    val glucose: MilligramsPerDeciliter,
+    val trend: Trend,
+)
 
 /** An accepted reading. It never changes after it is stored. */
 public data class Observation(
@@ -38,19 +44,33 @@ public data class QuarantinedSample(
     val reason: QuarantineReason,
 )
 
-public data class Intake(val accepted: List<Observation>, val quarantined: List<QuarantinedSample>) {
+public data class Intake(
+    val accepted: List<Observation>,
+    val quarantined: List<QuarantinedSample>,
+) {
     public companion object {
         /** Sorts samples by the time rule of Q6: at most 5 minutes ahead of [now] is accepted. */
-        public fun of(source: SourceId, samples: List<SourceSample>, now: Instant): Intake {
+        public fun of(
+            source: SourceId,
+            samples: List<SourceSample>,
+            now: Instant,
+        ): Intake {
             val accepted = mutableListOf<Observation>()
             val quarantined = mutableListOf<QuarantinedSample>()
             for (sample in samples) {
                 val time = sample.sampleTime
                 when {
-                    time == null -> quarantined += QuarantinedSample(source, sample, QuarantineReason.TIME_MISSING)
-                    Freshness.isTooFarAhead(time, now) ->
+                    time == null -> {
+                        quarantined += QuarantinedSample(source, sample, QuarantineReason.TIME_MISSING)
+                    }
+
+                    Freshness.isTooFarAhead(time, now) -> {
                         quarantined += QuarantinedSample(source, sample, QuarantineReason.TIME_IN_FUTURE)
-                    else -> accepted += Observation(source, time, sample.glucose, sample.trend)
+                    }
+
+                    else -> {
+                        accepted += Observation(source, time, sample.glucose, sample.trend)
+                    }
                 }
             }
             return Intake(accepted, quarantined)

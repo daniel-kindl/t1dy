@@ -28,7 +28,12 @@ val ControlShape = RoundedCornerShape(16.dp)
 
 /** The one button of a page. */
 @Composable
-fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false) {
+fun ActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    busy: Boolean = false,
+) {
     val palette = LocalPalette.current
     val color = if (busy) palette.muted else palette.onAccent
     Row(
@@ -48,7 +53,12 @@ fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 }
 
 @Composable
-fun PageIcon(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PageIcon(
+    icon: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     IconButton(onClick, modifier.size(48.dp)) {
         Icon(icon, description, Modifier.size(24.dp), tint = LocalPalette.current.muted)
     }
@@ -56,9 +66,19 @@ fun PageIcon(icon: ImageVector, description: String, onClick: () -> Unit, modifi
 
 /** A choice between a few values. */
 @Composable
-fun <T> Segments(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> Segments(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
     val palette = LocalPalette.current
-    Row(Modifier.fillMaxWidth().clip(ControlShape).background(palette.band).padding(4.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(ControlShape)
+            .background(palette.band)
+            .padding(4.dp),
+    ) {
         for ((value, text) in options) {
             val chosen = value == selected
             Box(

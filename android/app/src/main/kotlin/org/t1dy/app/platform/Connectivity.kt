@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Whether the phone has a working connection to the internet. */
-class Connectivity(context: Context) {
+class Connectivity(
+    context: Context,
+) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private val state = MutableStateFlow(isOnline(manager.getNetworkCapabilities(manager.activeNetwork)))
 
@@ -18,7 +20,10 @@ class Connectivity(context: Context) {
     init {
         manager.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ) {
                     state.value = isOnline(networkCapabilities)
                 }
 

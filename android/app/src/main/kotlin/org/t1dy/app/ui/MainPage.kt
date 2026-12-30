@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import java.time.temporal.ChronoUnit
 import org.t1dy.app.R
 import org.t1dy.core.GlucoseBand
 import org.t1dy.core.GlucoseUnit
@@ -53,6 +52,7 @@ import org.t1dy.core.NoReadingCause
 import org.t1dy.core.Observation
 import org.t1dy.core.Screen
 import org.t1dy.core.Trend
+import java.time.temporal.ChronoUnit
 
 const val VALUE_TAG = "value"
 private const val LARGE_FONT_SCALE = 1.3f
@@ -60,7 +60,10 @@ private val LOW_WINDOW = 600.dp
 private val DESIGN_WIDTH = 360.dp
 private val SCROLLING_CHART_HEIGHT = 280.dp
 
-private class PageAction(val text: Int, val run: () -> Unit)
+private class PageAction(
+    val text: Int,
+    val run: () -> Unit,
+)
 
 @Composable
 fun MainPage(
@@ -117,7 +120,12 @@ fun MainPage(
 }
 
 @Composable
-private fun Status(screen: Screen, unit: GlucoseUnit, large: Boolean, scale: Float) {
+private fun Status(
+    screen: Screen,
+    unit: GlucoseUnit,
+    large: Boolean,
+    scale: Float,
+) {
     val format = Format(LocalContext.current, unit)
     when (screen) {
         is Screen.Current -> {
@@ -125,17 +133,20 @@ private fun Status(screen: Screen, unit: GlucoseUnit, large: Boolean, scale: Flo
             Age(screen.age.toMinutes().toInt())
             if (screen.offline) Note(Icons.offline, stringResource(R.string.offline))
         }
+
         is Screen.Loading -> {
             Headline(stringResource(R.string.getting), stringResource(R.string.readings))
             Cause(stringResource(R.string.dexcom_share)) { Waiting() }
             Last(screen.history.lastOrNull()?.let { format.last(it, screen.asOf) })
         }
+
         is Screen.NoReading -> {
             Headline(stringResource(R.string.no_reading), screen.age?.let(format::span))
             val (icon, text) = screen.cause.shown()
             Cause(stringResource(text)) { CauseIcon(icon) }
             Last(screen.last?.let { format.last(it, screen.asOf) })
         }
+
         is Screen.NeverHadReading -> {
             Headline(stringResource(R.string.no_readings), stringResource(R.string.yet))
             Cause(stringResource(R.string.connected)) { CauseIcon(Icons.check) }
@@ -154,7 +165,12 @@ private fun NoReadingCause.shown(): Pair<ImageVector, Int> =
     }
 
 @Composable
-private fun Value(reading: Observation, format: Format, large: Boolean, scale: Float) {
+private fun Value(
+    reading: Observation,
+    format: Format,
+    large: Boolean,
+    scale: Float,
+) {
     val palette = LocalPalette.current
     val color = palette.of(GlucoseBand.of(reading.glucose))
     val spoken = format.spoken(reading)
@@ -212,7 +228,11 @@ private fun tightened(value: String): AnnotatedString =
     }
 
 @Composable
-private fun TrendArrow(trend: Trend, color: Color, modifier: Modifier) {
+private fun TrendArrow(
+    trend: Trend,
+    color: Color,
+    modifier: Modifier,
+) {
     val degrees =
         when (trend) {
             Trend.DOUBLE_UP, Trend.SINGLE_UP -> -90f
@@ -238,7 +258,10 @@ private fun Age(minutes: Int) {
 }
 
 @Composable
-private fun Headline(first: String, second: String?) {
+private fun Headline(
+    first: String,
+    second: String?,
+) {
     Text(
         listOfNotNull(first, second).joinToString("\n"),
         Modifier.padding(top = 12.dp, bottom = 8.dp).semantics {
@@ -251,7 +274,10 @@ private fun Headline(first: String, second: String?) {
 }
 
 @Composable
-private fun Cause(text: String, icon: @Composable () -> Unit) {
+private fun Cause(
+    text: String,
+    icon: @Composable () -> Unit,
+) {
     Row(
         Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -273,7 +299,10 @@ private fun Last(text: String?) {
 }
 
 @Composable
-private fun Note(icon: ImageVector, text: String) {
+private fun Note(
+    icon: ImageVector,
+    text: String,
+) {
     val muted = LocalPalette.current.muted
     Row(
         Modifier.padding(top = 4.dp),

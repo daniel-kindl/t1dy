@@ -8,11 +8,12 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
-val ktlint = configurations.create("ktlint") {
-    attributes {
-        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+val ktlint =
+    configurations.create("ktlint") {
+        attributes {
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED))
+        }
     }
-}
 
 dependencies {
     add(ktlint.name, libs.ktlint.cli)

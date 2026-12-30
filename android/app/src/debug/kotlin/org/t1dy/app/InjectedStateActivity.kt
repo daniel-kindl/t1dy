@@ -10,11 +10,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import java.time.Duration
-import java.time.Instant
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -34,6 +29,11 @@ import org.t1dy.core.SourceId
 import org.t1dy.core.SourceResult
 import org.t1dy.core.SourceSample
 import org.t1dy.core.Trend
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /** What the source of [InjectedStateActivity] does. Each state is an extra named "state". */
 private enum class Injected(
@@ -91,7 +91,9 @@ private fun samples(injected: Injected): List<SourceSample> {
         }
 }
 
-private class InjectedSource(private val injected: Injected) : GlucoseSource {
+private class InjectedSource(
+    private val injected: Injected,
+) : GlucoseSource {
     override val id = SOURCE
 
     override suspend fun latest(window: Duration): SourceResult =

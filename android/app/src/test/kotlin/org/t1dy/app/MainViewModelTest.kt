@@ -3,8 +3,6 @@ package org.t1dy.app
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,11 +34,15 @@ import org.t1dy.core.SourceId
 import org.t1dy.core.SourceResult
 import org.t1dy.share.Credentials
 import org.t1dy.share.LoginResult
+import java.time.Duration
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class MainViewModelTest {
-    private class FakeLogin(var saved: Credentials? = null) : LoginStore {
+    private class FakeLogin(
+        var saved: Credentials? = null,
+    ) : LoginStore {
         override suspend fun username() = saved?.username
 
         override suspend fun save(credentials: Credentials) {
@@ -53,7 +55,10 @@ class MainViewModelTest {
     }
 
     private class EmptyStore : ObservationStore {
-        override suspend fun add(intake: Intake, receivedAt: Instant) = Unit
+        override suspend fun add(
+            intake: Intake,
+            receivedAt: Instant,
+        ) = Unit
 
         override suspend fun newest(): Observation? = null
 

@@ -19,16 +19,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import org.t1dy.app.R
 import org.t1dy.core.GlucoseBand
 import org.t1dy.core.GlucoseUnit
 import org.t1dy.core.MilligramsPerDeciliter
 import org.t1dy.core.Observation
 import org.t1dy.core.ScreenRules
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** Readings come every 5 minutes. A longer pause than this is a gap. */
 private val GAP: Duration = Duration.ofSeconds(450)
@@ -51,7 +51,12 @@ fun Palette.of(band: GlucoseBand): Color =
     }
 
 /** The periods without readings between [start] and [end]. [current] says that the last reading reaches [end]. */
-fun gaps(history: List<Observation>, start: Instant, end: Instant, current: Boolean): List<Pair<Instant, Instant>> {
+fun gaps(
+    history: List<Observation>,
+    start: Instant,
+    end: Instant,
+    current: Boolean,
+): List<Pair<Instant, Instant>> {
     val times = history.map { it.sampleTime }
     val edges = listOf(start) + times + if (current) emptyList() else listOf(end)
     return edges.zipWithNext().filterIndexed { index, (from, to) ->
@@ -91,8 +96,11 @@ private class Labels(
 
     fun tick(text: String) = layout(text, Type.axis, palette.muted)
 
-    private fun layout(text: String, style: TextStyle, color: Color): TextLayoutResult =
-        measurer.measure(text, style.copy(color = color), softWrap = false, maxLines = 1)
+    private fun layout(
+        text: String,
+        style: TextStyle,
+        color: Color,
+    ): TextLayoutResult = measurer.measure(text, style.copy(color = color), softWrap = false, maxLines = 1)
 }
 
 private class ChartDrawing(
@@ -134,23 +142,25 @@ private class ChartDrawing(
             texts()
         }
 
-    private fun stripes(from: Instant, to: Instant) =
-        with(scope) {
-            val space = 4.dp.toPx()
-            val left = if (from == start) 0f else x(from) + space
-            val right = if (to == now) nowX else x(to) - space
-            if (right <= left) return@with
-            clipRect(left, bandTop, right, bandBottom) {
-                drawRect(palette.background)
-                val height = bandBottom - bandTop
-                val step = 14.dp.toPx()
-                var line = left - (left % step) - height
-                while (line < right) {
-                    drawLine(palette.stripe, Offset(line, bandBottom), Offset(line + height, bandTop), 2.5.dp.toPx())
-                    line += step
-                }
+    private fun stripes(
+        from: Instant,
+        to: Instant,
+    ) = with(scope) {
+        val space = 4.dp.toPx()
+        val left = if (from == start) 0f else x(from) + space
+        val right = if (to == now) nowX else x(to) - space
+        if (right <= left) return@with
+        clipRect(left, bandTop, right, bandBottom) {
+            drawRect(palette.background)
+            val height = bandBottom - bandTop
+            val step = 14.dp.toPx()
+            var line = left - (left % step) - height
+            while (line < right) {
+                drawLine(palette.stripe, Offset(line, bandBottom), Offset(line + height, bandTop), 2.5.dp.toPx())
+                line += step
             }
         }
+    }
 
     private fun dots() =
         with(scope) {
@@ -186,15 +196,17 @@ private class ChartDrawing(
             if (!labels.large) hours(nowLeft, textY)
         }
 
-    private fun hours(limit: Float, textY: Float) =
-        with(scope) {
-            var hour = now.atZone(ZoneId.systemDefault()).truncatedTo(ChronoUnit.HOURS)
-            while (hour.toInstant() > start) {
-                val label = labels.tick(format.hour(hour.toInstant()))
-                val left = x(hour.toInstant()) - label.size.width / 2f
-                val fits = left >= edge / 2 && left + label.size.width + edge / 2 <= limit
-                if (fits) drawText(label, topLeft = Offset(left, textY))
-                hour = hour.minusHours(1)
-            }
+    private fun hours(
+        limit: Float,
+        textY: Float,
+    ) = with(scope) {
+        var hour = now.atZone(ZoneId.systemDefault()).truncatedTo(ChronoUnit.HOURS)
+        while (hour.toInstant() > start) {
+            val label = labels.tick(format.hour(hour.toInstant()))
+            val left = x(hour.toInstant()) - label.size.width / 2f
+            val fits = left >= edge / 2 && left + label.size.width + edge / 2 <= limit
+            if (fits) drawText(label, topLeft = Offset(left, textY))
+            hour = hour.minusHours(1)
         }
+    }
 }

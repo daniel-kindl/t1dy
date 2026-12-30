@@ -5,7 +5,9 @@ import java.math.RoundingMode
 
 /** A glucose value as the source sent it. Bands and thresholds always compare this value (Q2). */
 @JvmInline
-public value class MilligramsPerDeciliter(public val value: Int) {
+public value class MilligramsPerDeciliter(
+    public val value: Int,
+) {
     init {
         require(value > 0) { "A glucose value is positive" }
     }

@@ -1,9 +1,5 @@
 package org.t1dy.core
 
-import java.time.Duration
-import java.time.Instant
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -17,6 +13,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Duration
+import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toKotlinDuration
 
 /**
  * Reads the source while the app is open and says what the main screen shows.
@@ -73,10 +73,14 @@ public class ReadingMonitor(
             evaluate()
             lastResult =
                 when (val result = source.latest(ScreenRules.HISTORY)) {
-                    is SourceResult.Failed -> LastResult.Failed(result.failure)
-                    is SourceResult.Samples ->
+                    is SourceResult.Failed -> {
+                        LastResult.Failed(result.failure)
+                    }
+
+                    is SourceResult.Samples -> {
                         // Hiding the app must not leave the memory and the store with different facts.
                         withContext(NonCancellable) { keep(result) }
+                    }
                 }
             evaluate()
             answers.trySend(Unit)
@@ -161,7 +165,10 @@ public class ReadingMonitor(
         }
     }
 
-    private fun hasNewCurrentReading(intake: Intake, now: Instant): Boolean {
+    private fun hasNewCurrentReading(
+        intake: Intake,
+        now: Instant,
+    ): Boolean {
         val time = intake.accepted.maxOfOrNull { it.sampleTime } ?: return false
         val known = newest?.sampleTime
         return Freshness.isCurrent(time, now) && (known == null || time > known)

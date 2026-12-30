@@ -3,9 +3,6 @@ package org.t1dy.app
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,6 +24,9 @@ import org.t1dy.core.SourceId
 import org.t1dy.core.SourceSample
 import org.t1dy.core.Trend
 import org.t1dy.share.Credentials
+import java.io.File
+import java.time.Duration
+import java.time.Instant
 
 private val NOW: Instant = Instant.parse("2026-01-05T09:41:00Z")
 private val SOURCE = SourceId("synthetic-source")
@@ -58,10 +58,15 @@ class StorageTest {
             startEmpty()
         }
 
-    private fun sample(time: Instant?, value: Int = 115) = SourceSample(time, MilligramsPerDeciliter(value), Trend.FLAT)
+    private fun sample(
+        time: Instant?,
+        value: Int = 115,
+    ) = SourceSample(time, MilligramsPerDeciliter(value), Trend.FLAT)
 
-    private suspend fun add(vararg samples: SourceSample, now: Instant = NOW) =
-        store.add(Intake.of(SOURCE, samples.toList(), now), now)
+    private suspend fun add(
+        vararg samples: SourceSample,
+        now: Instant = NOW,
+    ) = store.add(Intake.of(SOURCE, samples.toList(), now), now)
 
     private suspend fun reopen() {
         database.close()
@@ -91,12 +96,34 @@ class StorageTest {
             val ahead = sample(NOW + Duration.ofMinutes(6))
             repeat(2) { add(ahead, sample(null)) }
             assertNull(store.newest())
-            assertEquals(setOf("TIME_IN_FUTURE", "TIME_MISSING"), database.open().readings().quarantined().map { it.reason }.toSet())
-            assertEquals(2, database.open().readings().quarantined().size)
+            assertEquals(
+                setOf("TIME_IN_FUTURE", "TIME_MISSING"),
+                database
+                    .open()
+                    .readings()
+                    .quarantined()
+                    .map { it.reason }
+                    .toSet(),
+            )
+            assertEquals(
+                2,
+                database
+                    .open()
+                    .readings()
+                    .quarantined()
+                    .size,
+            )
 
             add(ahead, now = NOW + Duration.ofMinutes(6))
             assertEquals(ahead.sampleTime, store.newest()?.sampleTime)
-            assertEquals(listOf("TIME_MISSING"), database.open().readings().quarantined().map { it.reason })
+            assertEquals(
+                listOf("TIME_MISSING"),
+                database
+                    .open()
+                    .readings()
+                    .quarantined()
+                    .map { it.reason },
+            )
         }
 
     @Test
@@ -114,6 +141,7 @@ class StorageTest {
         runBlocking {
             add(sample(NOW))
             val plain = listOf("SQLite format 3", "observation", "synthetic-source")
+
             fun leaks() = databaseFiles().flatMap { file -> plain.filter { it in file.readBytes().toString(Charsets.ISO_8859_1) } }
             assertEquals(emptyList<String>(), leaks())
             database.close()

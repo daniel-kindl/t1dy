@@ -1,7 +1,6 @@
 package org.t1dy.app
 
 import android.app.Application
-import java.io.File
 import org.t1dy.app.data.EncryptedDatabase
 import org.t1dy.app.data.RoomObservationStore
 import org.t1dy.app.data.SecretFile
@@ -11,6 +10,7 @@ import org.t1dy.app.platform.Connectivity
 import org.t1dy.core.ReadingMonitor
 import org.t1dy.share.HttpTransport
 import org.t1dy.share.ShareSource
+import java.io.File
 
 /** Holds the parts that live as long as the app. */
 class T1DyApplication : Application() {

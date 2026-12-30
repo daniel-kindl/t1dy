@@ -1,10 +1,5 @@
 package org.t1dy.app.data
 
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.io.DataInputStream
-import java.io.DataOutputStream
-import java.security.GeneralSecurityException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -12,6 +7,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.t1dy.share.Credentials
 import org.t1dy.share.ShareAccount
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.security.GeneralSecurityException
 
 /** The part of the login that the screens need. */
 interface LoginStore {
@@ -31,7 +31,10 @@ class ShareLogin(
     LoginStore {
     private val oneAtATime = Mutex()
 
-    private class Entry(val credentials: Credentials, val rejected: Boolean)
+    private class Entry(
+        val credentials: Credentials,
+        val rejected: Boolean,
+    )
 
     override suspend fun usableCredentials() = oneAtATime.withLock { read() }?.takeUnless { it.rejected }?.credentials
 
@@ -43,8 +46,7 @@ class ShareLogin(
             if (read()?.credentials == credentials) write(Entry(credentials, rejected = true))
         }
 
-    override suspend fun save(credentials: Credentials) =
-        oneAtATime.withLock { write(Entry(credentials, rejected = false)) }
+    override suspend fun save(credentials: Credentials) = oneAtATime.withLock { write(Entry(credentials, rejected = false)) }
 
     override suspend fun delete() = oneAtATime.withLock { withContext(dispatcher) { file.delete() } }
 

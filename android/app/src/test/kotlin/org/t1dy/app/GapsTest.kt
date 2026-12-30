@@ -1,7 +1,5 @@
 package org.t1dy.app
 
-import java.time.Duration
-import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.t1dy.app.ui.gaps
@@ -9,6 +7,8 @@ import org.t1dy.core.MilligramsPerDeciliter
 import org.t1dy.core.Observation
 import org.t1dy.core.SourceId
 import org.t1dy.core.Trend
+import java.time.Duration
+import java.time.Instant
 
 class GapsTest {
     private val end = Instant.parse("2026-01-05T09:00:00Z")
@@ -20,10 +20,12 @@ class GapsTest {
         }
 
     /** The gaps as minutes before the end. */
-    private fun found(history: List<Observation>, current: Boolean) =
-        gaps(history, start, end, current).map { (from, to) ->
-            Duration.between(from, end).toMinutes().toInt() to Duration.between(to, end).toMinutes().toInt()
-        }
+    private fun found(
+        history: List<Observation>,
+        current: Boolean,
+    ) = gaps(history, start, end, current).map { (from, to) ->
+        Duration.between(from, end).toMinutes().toInt() to Duration.between(to, end).toMinutes().toInt()
+    }
 
     @Test
     fun `complete readings have no gap`() {

@@ -35,7 +35,11 @@ object Icons {
     val check = icon("check", "M5 12.5l4.5 4.5L19 7.5")
     val waiting = icon("waiting", "M12 3a9 9 0 1 0 9 9")
 
-    private fun icon(name: String, path: String, strokeWidth: Float = 2.4f): ImageVector =
+    private fun icon(
+        name: String,
+        path: String,
+        strokeWidth: Float = 2.4f,
+    ): ImageVector =
         ImageVector
             .Builder(name, 24.dp, 24.dp, 24f, 24f)
             .addPath(

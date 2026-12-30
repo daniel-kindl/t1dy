@@ -3,15 +3,15 @@ package org.t1dy.app.data
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import androidx.room3.Room
-import java.io.File
-import java.security.GeneralSecurityException
-import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
+import java.io.File
+import java.security.GeneralSecurityException
+import java.security.SecureRandom
 
 /**
  * The SQLCipher database of the readings. Its random key is in a [SecretFile].
@@ -28,8 +28,7 @@ class EncryptedDatabase(
     private val mutex = Mutex()
     private var database: ReadingDatabase? = null
 
-    suspend fun open(): ReadingDatabase =
-        mutex.withLock { database ?: withContext(dispatcher) { openOrStartNew() }.also { database = it } }
+    suspend fun open(): ReadingDatabase = mutex.withLock { database ?: withContext(dispatcher) { openOrStartNew() }.also { database = it } }
 
     suspend fun close() =
         mutex.withLock {

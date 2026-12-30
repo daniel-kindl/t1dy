@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
 private const val TURN_MILLIS = 1_000
 private const val FULL_TURN = 360f
 
-fun Modifier.button(enabled: Boolean = true, onClick: () -> Unit) = clickable(enabled, role = Role.Button, onClick = onClick)
+fun Modifier.button(
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) = clickable(enabled, role = Role.Button, onClick = onClick)
 
 /** Turns while T1Dy waits. It stands still when the phone has animations off. */
 @Composable

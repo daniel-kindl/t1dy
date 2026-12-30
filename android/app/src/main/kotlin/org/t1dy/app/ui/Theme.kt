@@ -91,7 +91,10 @@ object Type {
 }
 
 @Composable
-fun T1DyTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun T1DyTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
     val palette = if (dark) DarkPalette else LightPalette
     val base = if (dark) darkColorScheme() else lightColorScheme()
     CompositionLocalProvider(LocalPalette provides palette) {

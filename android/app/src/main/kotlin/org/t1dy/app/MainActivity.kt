@@ -55,14 +55,16 @@ class MainActivity : ComponentActivity() {
         val canGoBack = state.page == Page.SETTINGS || (state.page == Page.LOGIN && state.username != null)
         BackHandler(enabled = canGoBack) { viewModel.show(Page.MAIN) }
         when (state.page) {
-            Page.LOGIN ->
+            Page.LOGIN -> {
                 LoginPage(
                     username = state.username.orEmpty(),
                     busy = state.loggingIn,
                     error = state.loginError,
                     onLogIn = viewModel::logIn,
                 )
-            Page.MAIN ->
+            }
+
+            Page.MAIN -> {
                 MainPage(
                     screen = screen,
                     unit = state.unit,
@@ -71,7 +73,9 @@ class MainActivity : ComponentActivity() {
                     onClockSettings = { startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) },
                     onCheckAgain = viewModel::checkAgain,
                 )
-            Page.SETTINGS ->
+            }
+
+            Page.SETTINGS -> {
                 SettingsPage(
                     username = state.username.orEmpty(),
                     unit = state.unit,
@@ -80,7 +84,11 @@ class MainActivity : ComponentActivity() {
                     onLogOut = viewModel::logOut,
                     onBack = { viewModel.show(Page.MAIN) },
                 )
-            null -> Unit
+            }
+
+            null -> {
+                Unit
+            }
         }
     }
 

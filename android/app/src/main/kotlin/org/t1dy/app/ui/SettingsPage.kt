@@ -78,7 +78,11 @@ fun SettingsPage(
 }
 
 @Composable
-private fun Line(text: String, modifier: Modifier = Modifier, strong: Boolean = false) {
+private fun Line(
+    text: String,
+    modifier: Modifier = Modifier,
+    strong: Boolean = false,
+) {
     val palette = LocalPalette.current
     Box(modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), contentAlignment = Alignment.CenterStart) {
         Text(text, style = if (strong) Type.strongBody else Type.body, color = palette.foreground)
@@ -87,7 +91,10 @@ private fun Line(text: String, modifier: Modifier = Modifier, strong: Boolean = 
 }
 
 @Composable
-private fun LogOutDialog(onCancel: () -> Unit, onLogOut: () -> Unit) {
+private fun LogOutDialog(
+    onCancel: () -> Unit,
+    onLogOut: () -> Unit,
+) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(24.dp)
     Dialog(onCancel) {
@@ -115,7 +122,12 @@ private fun LogOutDialog(onCancel: () -> Unit, onLogOut: () -> Unit) {
 }
 
 @Composable
-private fun Choice(text: String, background: Color, color: Color, onClick: () -> Unit) {
+private fun Choice(
+    text: String,
+    background: Color,
+    color: Color,
+    onClick: () -> Unit,
+) {
     Box(
         Modifier
             .clip(RoundedCornerShape(14.dp))

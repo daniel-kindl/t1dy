@@ -62,20 +62,24 @@ class MainViewModel(
     /** Decides the screen for the time now, before an old one can be drawn. */
     fun comeToFront() = monitor.evaluate()
 
-    fun logIn(username: String, password: String) {
+    fun logIn(
+        username: String,
+        password: String,
+    ) {
         if (state.value.loggingIn) return
         mutableState.update { it.copy(loggingIn = true, loginError = null) }
-        loggingIn = viewModelScope.launch {
-            val credentials = Credentials(username.trim(), password)
-            val error = checkLogin(credentials).toError()
-            if (error == null) {
-                login.save(credentials)
-                mutableState.update { it.copy(username = credentials.username, page = Page.MAIN, loggingIn = false) }
-                checkAgain()
-            } else {
-                mutableState.update { it.copy(loggingIn = false, loginError = error) }
+        loggingIn =
+            viewModelScope.launch {
+                val credentials = Credentials(username.trim(), password)
+                val error = checkLogin(credentials).toError()
+                if (error == null) {
+                    login.save(credentials)
+                    mutableState.update { it.copy(username = credentials.username, page = Page.MAIN, loggingIn = false) }
+                    checkAgain()
+                } else {
+                    mutableState.update { it.copy(loggingIn = false, loginError = error) }
+                }
             }
-        }
     }
 
     fun logOut() {
@@ -99,8 +103,7 @@ class MainViewModel(
         mutableState.update { it.copy(unit = unit) }
     }
 
-    private fun storedUnit() =
-        GlucoseUnit.entries.find { it.name == preferences.getString(UNIT, null) } ?: GlucoseUnit.MMOL_PER_LITER
+    private fun storedUnit() = GlucoseUnit.entries.find { it.name == preferences.getString(UNIT, null) } ?: GlucoseUnit.MMOL_PER_LITER
 
     private fun LoginResult.toError() =
         when (this) {

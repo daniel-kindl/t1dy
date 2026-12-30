@@ -1,7 +1,5 @@
 package org.t1dy.app.data
 
-import java.time.Duration
-import java.time.Instant
 import org.t1dy.core.ClockEvidence
 import org.t1dy.core.ClockReading
 import org.t1dy.core.Intake
@@ -11,10 +9,17 @@ import org.t1dy.core.ObservationStore
 import org.t1dy.core.QuarantinedSample
 import org.t1dy.core.SourceId
 import org.t1dy.core.Trend
+import java.time.Duration
+import java.time.Instant
 
 /** Keeps the readings in the encrypted database. [open] opens it on the first use. */
-class RoomObservationStore(private val open: suspend () -> ReadingDatabase) : ObservationStore {
-    override suspend fun add(intake: Intake, receivedAt: Instant) {
+class RoomObservationStore(
+    private val open: suspend () -> ReadingDatabase,
+) : ObservationStore {
+    override suspend fun add(
+        intake: Intake,
+        receivedAt: Instant,
+    ) {
         val time = receivedAt.toEpochMilli()
         open().readings().add(
             intake.accepted.map { it.toRow(time) },

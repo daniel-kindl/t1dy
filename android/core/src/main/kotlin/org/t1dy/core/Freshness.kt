@@ -11,11 +11,18 @@ public object Freshness {
     public val FUTURE_LIMIT: Duration = Duration.ofMinutes(5)
 
     /** The age of a sample. A sample that is slightly ahead has the age 0. */
-    public fun age(sampleTime: Instant, now: Instant): Duration =
-        Duration.between(sampleTime, now).coerceAtLeast(Duration.ZERO)
+    public fun age(
+        sampleTime: Instant,
+        now: Instant,
+    ): Duration = Duration.between(sampleTime, now).coerceAtLeast(Duration.ZERO)
 
-    public fun isCurrent(sampleTime: Instant, now: Instant): Boolean =
-        !isTooFarAhead(sampleTime, now) && age(sampleTime, now) <= CURRENT_LIMIT
+    public fun isCurrent(
+        sampleTime: Instant,
+        now: Instant,
+    ): Boolean = !isTooFarAhead(sampleTime, now) && age(sampleTime, now) <= CURRENT_LIMIT
 
-    internal fun isTooFarAhead(sampleTime: Instant, now: Instant): Boolean = sampleTime > now + FUTURE_LIMIT
+    internal fun isTooFarAhead(
+        sampleTime: Instant,
+        now: Instant,
+    ): Boolean = sampleTime > now + FUTURE_LIMIT
 }

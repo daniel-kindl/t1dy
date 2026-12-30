@@ -53,11 +53,17 @@ interface ReadingDao {
     suspend fun addQuarantined(rows: List<QuarantinedRow>)
 
     @Query("DELETE FROM quarantined_sample WHERE source = :source AND sampleTime IN (:sampleTimes)")
-    suspend fun release(source: String, sampleTimes: List<Long>)
+    suspend fun release(
+        source: String,
+        sampleTimes: List<Long>,
+    )
 
     /** Adds samples. A quarantined sample that arrives again with a time in order is released. */
     @Transaction
-    suspend fun add(accepted: List<ObservationRow>, quarantined: List<QuarantinedRow>) {
+    suspend fun add(
+        accepted: List<ObservationRow>,
+        quarantined: List<QuarantinedRow>,
+    ) {
         addObservations(accepted)
         addQuarantined(quarantined)
         accepted.groupBy { it.source }.forEach { (source, rows) -> release(source, rows.map { it.sampleTime }) }
