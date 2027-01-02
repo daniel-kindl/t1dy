@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">T1Dy</string>
+  <string name="settings">Settings</string>
+  <string name="back">Back</string>
+  <string name="mmol_per_liter" translatable="false">mmol/L</string>
+  <string name="mg_per_deciliter" translatable="false">mg/dL</string>
+  <string name="dexcom_share" translatable="false">Dexcom Share</string>
+  <string name="now">Now</string>
+
+  <string name="minutes_ago">%1$d min ago</string>
+  <string name="offline">Phone is offline</string>
+  <string name="login_failed">Share login failed</string>
+  <string name="busy">Share is busy</string>
+  <string name="share_problem">Share has a problem</string>
+  <string name="unknown">Reason unknown</string>
+  <string name="clock_wrong">Phone clock looks wrong</string>
+  <string name="connected">Share is connected</string>
+  <string name="getting">Getting</string>
+  <string name="readings">readings</string>
+  <string name="no_readings">No readings</string>
+  <string name="yet">yet</string>
+  <string name="no_reading">No reading</string>
+  <plurals name="for_minutes">
+    <item quantity="one">for %1$d minute</item>
+    <item quantity="other">for %1$d minutes</item>
+  </plurals>
+  <plurals name="for_hours">
+    <item quantity="one">for %1$d hour</item>
+    <item quantity="other">for %1$d hours</item>
+  </plurals>
+  <plurals name="for_days">
+    <item quantity="one">for %1$d day</item>
+    <item quantity="other">for %1$d days</item>
+  </plurals>
+  <string name="last_was">Last was %1$s %2$s at %3$s</string>
+  <string name="last_was_on">Last was %1$s %2$s on %3$s at %4$s</string>
+  <string name="log_in_again">Log in again</string>
+  <string name="open_clock_settings">Open clock settings</string>
+  <string name="check_again">Check again</string>
+
+  <string name="log_in_to">Log in to</string>
+  <string name="username">Dexcom username</string>
+  <string name="password">Password</string>
+  <string name="keep_g7">Keep the G7 app and its alerts on.</string>
+  <string name="log_in">Log in</string>
+  <string name="logging_in">Logging in</string>
+  <string name="wrong_login">Wrong username or password</string>
+  <string name="locked">Too many attempts. Try again later.</string>
+  <string name="unreachable">Could not reach Share</string>
+
+  <string name="units">Units</string>
+  <string name="log_out">Log out</string>
+  <string name="version">T1Dy %1$s</string>
+  <string name="log_out_title">Log out of Dexcom Share?</string>
+  <string name="log_out_text">T1Dy stops getting readings. Your saved readings stay on this phone.</string>
+  <string name="cancel">Cancel</string>
+
+  <string name="spoken_reading">%1$s %2$s, %3$s. %4$s.</string>
+  <string name="spoken_urgent_low">urgent low</string>
+  <string name="spoken_low">low</string>
+  <string name="spoken_in_range">in range</string>
+  <string name="spoken_high">high</string>
+  <string name="spoken_very_high">very high</string>
+  <string name="spoken_rising_quickly">Rising quickly</string>
+  <string name="spoken_rising">Rising</string>
+  <string name="spoken_rising_slowly">Rising slowly</string>
+  <string name="spoken_steady">Steady</string>
+  <string name="spoken_falling_slowly">Falling slowly</string>
+  <string name="spoken_falling">Falling</string>
+  <string name="spoken_falling_quickly">Falling quickly</string>
+  <string name="spoken_no_trend">No trend</string>
+  <plurals name="spoken_minutes_ago">
+    <item quantity="one">%1$d minute ago</item>
+    <item quantity="other">%1$d minutes ago</item>
+  </plurals>
+  <string name="spoken_chart_empty">Chart of the last 3 hours, no readings</string>
+  <plurals name="spoken_chart">
+    <item quantity="one">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d reading, %5$d in range</item>
+    <item quantity="other">Chart of the last 3 hours, from %1$s to %2$s %3$s, %4$d readings, %5$d in range</item>
+  </plurals>
+</resources>

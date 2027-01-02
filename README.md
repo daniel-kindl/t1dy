@@ -10,4 +10,6 @@ monitoring or alerts, and it gives no dosing or treatment advice. It is built
 for one person's own use, with no official support. It is not for clinical
 use, and setups other than a Dexcom G7 with Share are not supported.
 
-Status: specification stage. See [SPEC.md](SPEC.md). No implementation yet.
+Status: early development, nothing is released. The phone app shows the latest
+Dexcom Share reading, its age and the last 3 hours while it is open. It has no
+alerts and does not read in the background. See [SPEC.md](SPEC.md).

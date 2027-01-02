@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder: the dots of the main screen. The monogram of R-062 is not designed yet. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <path
+    android:fillColor="#10B981"
+    android:pathData="M31,62a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M41,54a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M51,48a3,3 0,1 0,6 0a3,3 0,1 0,-6 0M62,50a7,7 0,1 0,14 0a7,7 0,1 0,-14 0" />
+</vector>

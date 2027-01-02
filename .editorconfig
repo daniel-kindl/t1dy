@@ -13,6 +13,8 @@ trim_trailing_whitespace = false
 
 [*.{kt,kts}]
 indent_size = 4
+# Compose names a function that draws like a type.
+ktlint_function_naming_ignore_when_annotated_with = Composable
 
 # Go uses tabs (gofmt).
 [*.go]

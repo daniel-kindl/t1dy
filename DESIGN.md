@@ -20,7 +20,8 @@ The owner approved this design for the first phone version on 2026-12-29
 (R-066). The approved screens are in
 [docs/design/first-phone-version.html](docs/design/first-phone-version.html);
 open the file in a browser. Its names and readings are made up. 1 px in the
-mockup is 1 dp, or 1 sp for text.
+mockup is 1 dp, or 1 sp for text. It embeds the fonts Geist and Geist Mono
+([SIL Open Font License 1.1](android/app/src/main/assets/licenses/geist-OFL.txt)).
 
 ## Rules
 
@@ -65,4 +66,4 @@ mockup is 1 dp, or 1 sp for text.
 - 2026-12-29 rejected: timeline that runs downwards, also without grid.
 - 2026-12-29 rejected: status badges and values in the corners ("all over the place").
 - 2026-12-29 rejected: triangles for high and low; they look like a second trend arrow.
-- 2026-12-29 rejected: line chart and bar chart.
+- 2026-12-29 rejected: line chart and bar chart; chart of only 1 hour; green Now line.
