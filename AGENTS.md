@@ -1,29 +1,5 @@
 # AGENTS.md
 
-This project uses the dkstack skills. Install them with `npx skills add daniel-kindl/dkstack`. Then use the `dk-init` skill once.
-
-## Workflow
-
-Each skill works alone. Use only the skills that the task needs, in any order or in a chain. No skill is a required step. Use a skill when the task matches its description, also when nobody names the skill. To let the agent select the skills for a request, use `dk`.
-
-To give the agent a task from the request to a verified result, use `dk-deliver`. It builds, proves, gets an independent review and fixes the findings. It ends with a pull request that is ready to merge on GitHub, or with local commits. It never merges.
-
-The skills often run in this order:
-
-1. `dk-grill`: clarify the intent and the terms.
-2. `dk-spec`: write the specification.
-3. `dk-plan`: plan small increments.
-4. `dk-build`: build the change, normally with a failing test first.
-5. `dk-review`: review one revision and give one outcome.
-6. `dk-docs`: update the docs for each affected audience.
-7. `dk-pr`: write the pull request body.
-
-Engineering skills: `dk-audit`, `dk-debug`, `dk-architect`, `dk-simplify`, `dk-harden`, `dk-optimize` and `dk-factory`. `dk-factory` sets up how agents run, exercise and verify the project. The skills that can change code analyze only, until the owner asks for the change or gives an OK to change code.
-
-Design skills: `dk-design` designs or refines a UI with the owner, and `dk-critique` critiques and verifies a UI.
-
-Use `dk-write` for text that people read. Use `dk-delegate` when you start a subagent. Use `dk-init` to set up or check the project.
-
 ## Writing
 
 Write for one reader. Before you write, know what they must know or do next.
@@ -55,13 +31,13 @@ These limits apply to every task. A project rule cannot remove them.
 
 - T1Dy is a personal glucose companion: Android phone and Wear OS apps in Kotlin with Jetpack Compose, and an optional Go companion with a React and TypeScript dashboard (SPEC.md R-041, R-044, R-045). The only code is the disposable prototypes in `prototypes/`.
 - [SPEC.md](SPEC.md) is the authoritative specification (C-003). Version 0.6 is APPROVED; the approved snapshot is commit `fe40e6d` (`git fetch origin refs/pull/13/head`). A substantive change needs a new independent review and the owner's approval.
-- Approval does not authorize implementation. Work starts only on the owner's instruction, planned first with `dk-plan`. The first increments are the disposable prototypes of R-069.
+- Approval does not authorize implementation. Work starts only on the owner's instruction, planned first. The first increments are the disposable prototypes of R-069.
 - The supporting documents in SPEC.md section 6 (`ARCHITECTURE.md`, `UX.md`, `SECURITY.md`, `TESTING.md`, `DELIVERY.md`) are planned and not written. None may override SPEC.md.
 - ADRs (R-072) go in `docs/adr/`, one numbered file each, for example `docs/adr/0001-title.md`. The folder does not exist yet.
 - Repository checks. CI runs them in `.github/workflows/validate.yml` (job `validate`) on each pull request and each push to `main`. Run them from the repository root with the tools of `.mise.toml`:
   - Script tests: `node --test scripts/`
   - Markdown links: `node scripts/check-links.mjs`
-  - Spec structure: `node ~/.agents/skills/dk-spec/scripts/check-spec.mjs SPEC.md` (CI fetches the same script at a fixed dkstack commit)
+  - Spec structure: the step "Check the structure of SPEC.md" in `validate.yml`. It downloads a pinned script, and its commands also run locally
   - Workflows: `actionlint -no-color -shellcheck=shellcheck` (actionlint 1.7.12 with ShellCheck 0.11.0, as pinned in `validate.yml`)
   - Secrets in the history: `gitleaks git --redact --no-banner --exit-code 1 .` (gitleaks 8.30.1)
 - Prototypes: Gradle build in `prototypes/` (Gradle wrapper; Gradle, AGP and Kotlin versions in `gradle/wrapper/gradle-wrapper.properties` and `gradle/libs.versions.toml`; JDK 21). Commands, emulators and devices are in [prototypes/README.md](prototypes/README.md). The Share probe is a standalone JVM build: `cd prototypes && ./gradlew -p share-probe test`, see [its README](prototypes/share-probe/README.md). The P2 background prototype is `prototypes/background/` (`:background:app`, `:background:core`). The P4 update prototype is `prototypes/update/` (`:update:core`, `:update:tools`, `:update:data`, `:update:app`, `:update:wear`); its JVM tests: `./gradlew :update:core:test :update:tools:test`. The PC has 16 GB of RAM: run at most one emulator at a time, and use the Galaxy A14 5G as the phone.
@@ -70,5 +46,5 @@ These limits apply to every task. A project rule cannot remove them.
 - Plans: `docs/plans/`. The next work is [docs/plans/first-phone-version.md](docs/plans/first-phone-version.md), approved on 2026-12-29. The approved design is [DESIGN.md](DESIGN.md). The R-069 prototype plan is [docs/plans/r-069-prototypes.md](docs/plans/r-069-prototypes.md).
 - Docs for users: [README.md](README.md). Security policy: [.github/SECURITY.md](.github/SECURITY.md). Docs for developers: this file and SPEC.md. No operator docs yet.
 - The default branch is `main`. Pull requests merge with squash merge only.
-- GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add the `validate` check as required when the owner adds a ruleset. The ruleset `dkstack: release tags` keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting and Dependabot alerts are on. Dependabot version and security updates are off: bump dependencies by hand.
-- Project exception: the `main` rule in Hard limits follows the owner's decision of 2026-12-14 (homebase decision 0004) instead of the dkstack sample, which allows no direct push to `main`. The owner chose this on 2026-12-16.
+- GitHub: `main` has no ruleset yet (owner's choice of 2026-12-16, so small changes can go to `main` directly); add the `validate` check as required when the owner adds a ruleset. The ruleset for release tags keeps `v*` tags from being moved or deleted. Labels: `type:*` and `priority:p0` to `priority:p3`. Secret scanning with push protection, private vulnerability reporting and Dependabot alerts are on. Dependabot version and security updates are off: bump dependencies by hand.
+- Project exception: the `main` rule in Hard limits follows the owner's decision of 2026-12-14 (homebase decision 0004). The owner chose this on 2026-12-16.
